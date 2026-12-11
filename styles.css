@@ -175,6 +175,7 @@ mark { background: linear-gradient(transparent 56%, var(--green-bright) 56%, var
 .good div { display: grid; grid-template-columns: 130px 1fr; gap: 16px; align-items: baseline; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
 .good dt { font-size: 14px; font-weight: 800; color: var(--blue); }
 .good dd { font-size: clamp(17px, 1.9vw, 22px); font-weight: 600; letter-spacing: -.02em; line-height: 1.5; }
+.good dd code { font-family: var(--mono); font-size: .8em; font-weight: 600; letter-spacing: 0; color: var(--blue); background: var(--blue-soft); border-radius: 6px; padding: .1em .4em; overflow-wrap: anywhere; }
 
 /* ── 공통 조작 요소 ── */
 .seg { display: inline-flex; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 4px; gap: 2px; }

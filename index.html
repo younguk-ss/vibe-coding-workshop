@@ -147,17 +147,18 @@
     <div class="cmp-body" id="cmpBad">
       <p class="say-big">“통합사회 금융 단원 웹앱 만들어 줘.<br>재미있고 예쁘게, 최신 기술로.”</p>
       <ul class="blanks" aria-label="비어 있는 판단 기준">
-        <li>몇 학년?</li><li>무엇을 이해시키나?</li><li>학생은 무엇을 하나?</li><li>언제 완성인가?</li>
+        <li>몇 학년?</li><li>무엇을 이해시키나?</li><li>학생은 무엇을 하나?</li><li>어떤 기술로?</li><li>언제 완성인가?</li>
       </ul>
-      <p class="verdict bad">빈칸 4개 · AI가 임의로 채웁니다</p>
+      <p class="verdict bad">빈칸 5개 · AI가 임의로 채웁니다</p>
     </div>
     <div class="cmp-body" id="cmpGood" hidden>
       <dl class="good">
-        <div><dt>목표 · 행동</dt><dd>“[10통사2-03-03] 금융 자산의 특징을 이해하도록, 고1 학생이 예금·채권·주식 카드를 안전성·수익성·유동성 기준으로 분류하게 해 줘.”</dd></div>
-        <div><dt>피드백</dt><dd>“오답에는 힌트와 재도전을 주고, 마지막에 자신의 선택 이유를 한 문장으로 쓰게 해 줘.”</dd></div>
-        <div><dt>디자인 · 완료</dt><dd>“흰 바탕·남색 강조색, 색만으로 정답을 구분하지 말 것. 휴대전화에서 분류·재도전이 되면 완료.”</dd></div>
+        <div><dt>목표 · 행동</dt><dd>“[10통사2-03-03] 금리 변화가 금융 자산의 가치에 미치는 영향을 탐구하도록, 고1 학생이 3D 금융 마을을 돌아다니며 은행·증권사 건물을 눌러 예금·채권·주식 중 하나를 고르는 게임을 만들어 줘.”</dd></div>
+        <div><dt>라이브러리</dt><dd>“<code>three@0.160</code>을 importmap으로 불러와 <code>index.html</code> 한 파일로 만들어 줘. 건물은 모델 파일 없이 <code>BoxGeometry</code>로, 시점은 <code>OrbitControls</code>, 한글 이름표는 <code>CSS2DRenderer</code>, 가치 변화 연출은 <code>gsap</code>으로.”</dd></div>
+        <div><dt>피드백</dt><dd>“라운드마다 금리가 오르내리면 고른 자산의 가치를 막대로 보여 주고, 예상이 틀리면 힌트와 재도전을 줘. 마지막에 선택 이유를 한 문장으로 쓰게 해 줘.”</dd></div>
+        <div><dt>성능 · 완료</dt><dd>“그림자는 끄고 <code>renderer.setPixelRatio(Math.min(devicePixelRatio, 2))</code>. 오르내림은 색만이 아니라 ▲▼로도 표시. 학교 노트북·휴대전화에서 한 라운드를 끝까지 하면 완료.”</dd></div>
       </dl>
-      <p class="verdict good">빈칸 없음 · 학생의 경험이 눈에 보입니다</p>
+      <p class="verdict good">빈칸 없음 · 학생의 경험도, 쓸 라이브러리도 눈에 보입니다</p>
     </div>
   </section>
 </section>
