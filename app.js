@@ -10,7 +10,23 @@
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const KEY = 'vibe-dogu-v1';
-  const SCREEN_NAMES = ['', '개념', '프롬프트', '제작', '배포', '고급'];
+  /* 화면 순서. 위쪽 메뉴·첫 화면의 '오늘의 순서'·아래 이전/다음 버튼이 모두 이 번호와 이름을 씁니다 */
+  const SCREENS = [
+    { id: '1', no: '01', name: '개념' },
+    { id: '1.5', no: '1.5', name: '첫 경험' },
+    { id: '2', no: '02', name: '프롬프트' },
+    { id: '3', no: '03', name: '제작' },
+    { id: '4', no: '04', name: '배포' },
+    { id: '5', no: '05', name: '고급' },
+  ];
+  /* '~(으)로': 받침이 없거나 ㄹ 받침이면 '로', 그 밖에는 '으로' */
+  function ro(word) {
+    const c = word.charCodeAt(word.length - 1) - 0xAC00;
+    if (c < 0 || c > 11171) return '로';
+    return c % 28 === 0 || c % 28 === 8 ? '로' : '으로';
+  }
+  /* 페이지를 넘기는 버튼 이름에는 가는 곳을 적는다 (예: '03 제작으로') */
+  const goLabel = s => `${s.no} ${s.name}${ro(s.name)}`;
   const TRACK_NAMES = { lesson: '성취기준 기반 수업', work: '업무 및 기타' };
 
   /* ───────── 상태 ───────── */
@@ -50,7 +66,7 @@
     return {
       types: [], customType: '', addons: [],
       style: 'saas', accent: 'blue', styleNote: '', customStyle: '',
-      appName: '', desc: '', extra: '',
+      appName: '', input: '', output: '', attachFile: false, desc: '', extra: '',
     };
   }
 
@@ -65,6 +81,8 @@
       extra: '',
       work: freshWork(),
       mode: 'chat', review: [], fix: { where: '', now: '', want: '' }, deploy: 0,
+      /* auto = 성취기준을 고를 때 자동으로 채운 교과·학년, taste = 첫 경험에서 고른 예시, mfix = 04에서 고른 휴대전화 문제 */
+      auto: { subject: '', grade: '' }, taste: '', mfix: '',
     };
   }
 
@@ -88,6 +106,7 @@
       }
       delete s.type; delete s.checks; delete s.doneNote; delete s.pages; delete s.touched;
       s.fix = Object.assign({ where: '', now: '', want: '' }, s.fix);
+      s.auto = Object.assign({ subject: '', grade: '' }, saved.auto);
       /* 업무 및 기타 (이 기능이 생기기 전에 저장한 사람은 빈 상태로 시작) */
       s.work = Object.assign(freshWork(), saved.work);
       s.work.types = (Array.isArray(s.work.types) ? s.work.types : []).filter(id => findIn(D.WORK_TYPES, id));
@@ -109,56 +128,61 @@
   }
 
   /* ───────── 화면 전환 ─────────
-     주소: #1 … #5. 02는 #2(무엇을 만들지 고르기) · #2/lesson · #2/work(만들기) */
+     주소: #1 · #1.5 · #2 … #5. 02는 #2(무엇을 만들지 고르기) · #2/lesson · #2/work(만들기) */
   function route() {
-    const m = /^#(\d)(?:\/(lesson|work))?$/.exec(location.hash);
-    const n = m ? Number(m[1]) : 1;
-    if (!(n >= 1 && n <= 5)) return { n: 1, sub: '' };
-    return { n, sub: n === 2 && m[2] ? m[2] : '' };
+    const m = /^#(1\.5|[1-5])(?:\/(lesson|work))?$/.exec(location.hash);
+    const id = m ? m[1] : '1';
+    return { id, sub: id === '2' && m[2] ? m[2] : '' };
   }
-  const currentScreen = () => route().n;
+  const currentScreen = () => route().id;
   const builderHash = () => (S.track ? `#2/${S.track}` : '#2');
 
   function showScreen(moveFocus) {
-    const { n, sub } = route();
-    const part = n === 2 ? (sub ? 'build' : 'pick') : '';
+    const { id, sub } = route();
+    const part = id === '2' ? (sub ? 'build' : 'pick') : '';
     $$('.screen').forEach(s => {
-      s.hidden = Number(s.dataset.screen) !== n || (s.dataset.view || '') !== part;
+      s.hidden = s.dataset.screen !== id || (s.dataset.view || '') !== part;
     });
+    const nav = $('.steps');
     $$('.steps a').forEach(a => {
-      if (Number(a.dataset.step) === n) a.setAttribute('aria-current', 'step');
-      else a.removeAttribute('aria-current');
+      if (a.dataset.step !== id) { a.removeAttribute('aria-current'); return; }
+      a.setAttribute('aria-current', 'step');
+      /* 좁은 화면에서는 메뉴가 옆으로 넘어가므로, 지금 단계가 보이게 메뉴를 옮긴다 */
+      nav.scrollLeft = a.offsetLeft - nav.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2;
     });
 
-    /* 이전·다음: 02 고르기 화면에는 '다음'이 없습니다(카드를 골라서 넘어감) */
-    const link = (cls, href, text, small) =>
-      `<a class="${cls}" href="${href}">${small ? `<small>${small}</small>` : ''}${text}</a>`;
+    /* 이전·다음: 버튼 이름에 가는 곳을 적는다. 02 고르기 화면에는 '다음'이 없습니다(카드를 골라서 넘어감) */
+    const at = SCREENS.findIndex(s => s.id === id);
+    const link = (cls, href, text) => `<a class="${cls}" href="${href}">${text}</a>`;
     let prev = '';
     let next = '';
-    if (n === 2 && !sub) prev = link('prev', '#1', '← 개념');
-    else if (n === 2) {
+    if (id === '2' && sub) {
       prev = link('prev', '#2', '← 만들 것 고르기');
-      next = link('next', '#3', '제작 →', '03');
+      next = link('next', '#3', `${goLabel(SCREENS[at + 1])} →`);
     } else {
-      if (n === 3) prev = link('prev', builderHash(), '← 프롬프트');
-      else if (n > 1) prev = link('prev', `#${n - 1}`, `← ${SCREEN_NAMES[n - 1]}`);
-      if (n < 5) next = link('next', `#${n + 1}`, `${SCREEN_NAMES[n + 1]} →`, `0${n + 1}`);
+      if (at > 0) {
+        const p = SCREENS[at - 1];
+        prev = link('prev', p.id === '2' ? builderHash() : `#${p.id}`, `← ${goLabel(p)}`);
+      }
+      if (id !== '2' && at < SCREENS.length - 1) next = link('next', `#${SCREENS[at + 1].id}`, `${goLabel(SCREENS[at + 1])} →`);
+      /* 01에서는 첫 경험을 건너뛰는 길도 함께 보여 준다 */
+      if (id === '1') next = link('skip', '#2', '해 본 적이 있다면 02 프롬프트로 →') + next;
     }
     $('#pager').innerHTML = prev + next;
 
-    if (n === 2 && !sub) renderPick();
+    if (id === '2' && !sub) renderPick();
     window.scrollTo(0, 0);
     if (moveFocus) {
       const h = $('.screen:not([hidden]) [tabindex="-1"]');
       if (h) h.focus({ preventScroll: true });
     }
-    document.title = `${n === 2 && sub ? TRACK_NAMES[sub] : SCREEN_NAMES[n]} · 바이브코딩은 도구다`;
+    document.title = `${id === '2' && sub ? TRACK_NAMES[sub] : SCREENS[at].name} · 바이브코딩은 도구다`;
   }
 
   /* 주소가 #2/lesson · #2/work 이면 그 갈래로 바꾸고 화면을 다시 그린다 */
   function onRoute(moveFocus) {
-    const { n, sub } = route();
-    if (n === 2 && sub && sub !== S.track) {
+    const { id, sub } = route();
+    if (id === '2' && sub && sub !== S.track) {
       S.track = sub;
       save();
       renderAll();
@@ -175,7 +199,7 @@
     const el = document.activeElement;
     if (el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)) return;
     const dir = e.key === 'ArrowRight' ? 1 : -1;
-    if (currentScreen() === 4) {
+    if (currentScreen() === '4') {
       const d = S.deploy + dir;
       if (d >= 0 && d < D.DEPLOY.length) { S.deploy = d; save(); renderDeploy(true); e.preventDefault(); return; }
     }
@@ -257,6 +281,7 @@
 
   /* ───────── 02: 형태 미리보기 ─────────
      형태 카드에 마우스를 올리면(또는 키보드로 가면) 그 형태의 예시 움직임을 카드 옆에 띄운다.
+     마우스가 없는 터치 화면에서는 카드를 눌러 골랐을 때 띄운다.
      예시 화면은 demos.js, 모양과 움직임은 demos.css에 있다. */
   const DEMOS = window.DEMOS || {};
   const typePv = $('#typePv');
@@ -323,6 +348,10 @@
   typesBox.addEventListener('focusout', () => { if (pvBy === 'focus') hideTypePv(); });
   window.addEventListener('scroll', hideTypePv, { passive: true });
   window.addEventListener('hashchange', hideTypePv);
+  /* 눌러서 띄운 예시는 카드 바깥을 누르면 닫는다 */
+  document.addEventListener('click', e => {
+    if (pvBy === 'touch' && !(e.target.closest && e.target.closest('.type'))) hideTypePv();
+  });
 
   /* ───────── 01: 나쁜 예 / 좋은 예 ───────── */
   $('#cmpSeg').addEventListener('click', e => {
@@ -339,7 +368,7 @@
     const filled = (o, keys) => o.types.length > 0 || keys.some(k => (o[k] || '').trim());
     const has = {
       lesson: filled(S, ['subject', 'standard', 'goal', 'appName', 'desc']),
-      work: filled(S.work, ['appName', 'desc']),
+      work: filled(S.work, ['appName', 'input', 'output', 'desc']),
     };
     $$('[data-pick]').forEach(a => {
       const t = a.dataset.pick;
@@ -363,6 +392,140 @@
       `<button type="button" class="chip plain" data-example="${ex.id}">${esc(ex.label)}</button>`).join('');
     const ph = D.PLACEHOLDERS[t];
     Object.keys(ph).forEach(key => { const el = $(`[data-bind="${key}"]`); if (el) el.placeholder = ph[key]; });
+    renderHints();
+  }
+
+  /* ───────── 02: 교과군별 예시 ─────────
+     교과군 = 성취기준 찾기에서 고른 교과. 고르지 않았으면 '교과' 칸에 쓴 글에서 짐작한다 */
+  function currentGroup() {
+    if (stdUi.group) return stdUi.group;
+    const subj = S.subject.trim();
+    /* 성취기준 자료에 있는 과목 이름과 똑같으면 그 교과로, 아니면 낱말로 짐작한다 */
+    const exact = subj && STD && STD.subjects.find(s => s.s === subj);
+    if (exact) return exact.g;
+    const hit = subj && D.GROUPS.find(g => g.re.test(subj));
+    return hit ? hit.name : '';
+  }
+  function groupExample() {
+    const g = currentGroup();
+    return (g && D.EXAMPLES.lesson.find(ex => ex.group === g)) || null;
+  }
+
+  /* 교과군에 맞는 예시를 입력 칸의 예시 글로 보여 주고, 아직 비어 있으면 '예시로 채우기'를 권한다 */
+  function renderHints() {
+    if (isWork()) return;
+    const ex = groupExample();
+    const ph = D.PLACEHOLDERS.lesson;
+    $('[data-bind="goal"]').placeholder = ex ? ex.data.goal : ph.goal;
+    $('[data-bind="difficulty"]').placeholder = ex ? ex.data.difficulty : ph.difficulty;
+    $('[data-bind="appName"]').placeholder = ex ? ex.data.appName : ph.appName;
+    const offer = $('#exOffer');
+    const empty = !S.goal.trim() || !S.desc.trim();
+    if (!ex || !empty) { offer.hidden = true; offer.innerHTML = ''; return; }
+    offer.hidden = false;
+    offer.innerHTML = `<span><b>${esc(ex.group)}</b> 예시가 있습니다. 학습 목표 · 어려워하는 점 · 앱 설명까지 채워서 보여 드립니다.</span>
+      <button type="button" class="btn small" data-example="${ex.id}">${esc(ex.label)} 예시로 채우기</button>`;
+  }
+
+  /* ───────── 02: 성취기준 찾기 ─────────
+     교과 → 과목 → 성취기준 순서로 고르거나, 낱말·코드로 찾는다. 자료(standards.js)는 이 화면에 처음 올 때 불러온다.
+     자료 형식: { source, subjects: [{ g: 교과, s: 과목, lv: 학교급·학년, items: [[코드, 문장], …] }] } */
+  let STD = null;
+  let stdAsked = false;
+  /* 지금 고른 교과·과목(목록에서의 순번)·검색어, 한 번에 보여 줄 개수 */
+  const stdUi = { group: '', subject: '', q: '', limit: 30 };
+  function loadStandards() {
+    if (stdAsked) return;
+    stdAsked = true;
+    const done = () => { STD = window.STANDARDS || { subjects: [] }; renderStd(); };
+    if (window.STANDARDS) { done(); return; }
+    const s = document.createElement('script');
+    s.src = 'standards.js';
+    s.onload = done;
+    s.onerror = done;   // 자료를 못 불러와도 직접 입력으로 계속 쓸 수 있다
+    document.head.appendChild(s);
+  }
+
+  function renderStd() {
+    if (isWork()) return;
+    if (!STD) { loadStandards(); return; }
+    const subs = STD.subjects || [];
+    $('#std').hidden = !subs.length;
+    if (!subs.length) return;
+    const groups = Array.from(new Set(subs.map(s => s.g)));
+    const total = subs.reduce((n, s) => n + s.items.length, 0);
+    /* note = 실리지 않은 교과 안내(standards.js) */
+    $('#stdInfo').textContent = [STD.source, STD.note,
+      `성취기준 ${total.toLocaleString('ko-KR')}개`].filter(Boolean).join(' · ');
+    const opt = (v, text, cur) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(text)}</option>`;
+    $('#stdGroup').innerHTML = opt('', '전체 교과', stdUi.group) + groups.map(g => opt(g, (D.GROUPS.find(x => x.name === g) || {}).label || g, stdUi.group)).join('');
+    const sSel = $('#stdSubject');
+    sSel.innerHTML = opt('', stdUi.group ? '전체 과목' : '교과를 먼저 고르세요', stdUi.subject) +
+      subs.map((s, i) => (stdUi.group && s.g === stdUi.group ? opt(String(i), `${s.s} · ${s.lv}`, stdUi.subject) : '')).join('');
+    sSel.disabled = !stdUi.group;
+    $('#stdQ').value = stdUi.q;
+    renderStdList();
+  }
+
+  function renderStdList() {
+    if (!STD || isWork()) return;
+    const list = $('#stdList');
+    const q = stdUi.q.trim().toLowerCase().replace(/[\[\]]/g, '');
+    if (!stdUi.group && !q) {
+      list.innerHTML = '<li class="std-empty">교과를 고르거나 낱말을 입력하면 성취기준이 나옵니다.</li>';
+      return;
+    }
+    const terms = q.split(/\s+/).filter(Boolean);
+    const rows = [];
+    STD.subjects.forEach((sub, si) => {
+      if (stdUi.group && sub.g !== stdUi.group) return;
+      if (stdUi.subject && String(si) !== stdUi.subject) return;
+      sub.items.forEach(([code, text], k) => {
+        const hay = `${code} ${text} ${sub.s}`.toLowerCase();
+        if (terms.every(t => hay.includes(t))) rows.push({ sub, key: `${si}:${k}`, code, text });
+      });
+    });
+    if (!rows.length) {
+      list.innerHTML = '<li class="std-empty">찾는 성취기준이 없습니다. 아래 ‘성취기준’ 칸에 직접 입력해 주세요.</li>';
+      return;
+    }
+    const shown = rows.slice(0, stdUi.limit);
+    list.innerHTML = shown.map(r =>
+      `<li><button type="button" class="std-item" data-std="${r.key}" ${pressed(S.standard.includes(`[${r.code}]`))}>` +
+      `<b>[${esc(r.code)}]</b><span>${esc(r.text)}</span><small>${esc(r.sub.s)} · ${esc(r.sub.lv)}</small></button></li>`).join('') +
+      (rows.length > shown.length
+        ? `<li class="std-more"><button type="button" class="text-btn" data-std-more>더 보기 (${rows.length - shown.length}개 남음)</button></li>` : '');
+  }
+
+  /* 목록에서 누른 성취기준을 '성취기준' 칸에 넣는다. 이미 들어 있으면 뺀다 */
+  function toggleStandard(key) {
+    const [si, k] = key.split(':').map(Number);
+    const sub = STD.subjects[si];
+    const [code, text] = sub.items[k];
+    const cur = S.standard.split('\n').map(s => s.trim()).filter(Boolean);
+    const at = cur.findIndex(l => l.includes(`[${code}]`));
+    if (at >= 0) cur.splice(at, 1);
+    else {
+      cur.push(`[${code}] ${text}`);
+      /* 교과·학년 칸이 비어 있거나 앞서 자동으로 채운 값 그대로면, 고른 과목에 맞춘다 */
+      if (!S.subject.trim() || S.subject === S.auto.subject) { S.subject = sub.s; S.auto.subject = sub.s; }
+      if (!S.grade.trim() || S.grade === S.auto.grade) { S.grade = sub.lv; S.auto.grade = sub.lv; }
+    }
+    S.standard = cur.join('\n');
+    syncInputs(); renderStdList(); renderHints(); renderDesc(); update();
+    const again = $(`[data-std="${key}"]`);
+    if (again) again.focus({ preventScroll: true });
+    toast(at >= 0 ? '성취기준을 뺐습니다' : '성취기준 칸에 넣었습니다');
+  }
+
+  /* ───────── 1.5 첫 경험: 준비된 프롬프트로 맛보기 ───────── */
+  function renderTaste() {
+    const cur = findIn(D.TASTE, S.taste) || D.TASTE[0];
+    $('#tasteChips').innerHTML = D.TASTE.map(t =>
+      `<button type="button" class="chip" data-taste="${t.id}" ${pressed(t.id === cur.id)}>${esc(t.label)}</button>`).join('');
+    $('#tastePrompt').textContent = cur.prompt;
+    $('#tasteEdits').innerHTML = cur.edits.map((text, i) =>
+      `<li><p id="tasteEdit${i}">${esc(text)}</p><button type="button" class="btn small" data-copy-from="#tasteEdit${i}">복사</button></li>`).join('');
   }
 
   /* ───────── 02: 입력 그리기 ───────── */
@@ -400,6 +563,25 @@
           t.terms.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div>`).join('');
     }
     renderAddons();
+    renderIo();
+  }
+
+  /* 업무 및 기타: 자료를 다루는 형태(엑셀 정리·대시보드·문서 만들기)를 골랐는가 */
+  const needIo = () => isWork() && F().types.some(id => D.WORK_IO.must.includes(id));
+
+  /* '들어오는 자료 · 나와야 하는 결과' 칸의 예시 글과 '꼭 / 안 써도 됨' 표시를 고른 형태에 맞춘다 */
+  function renderIo() {
+    if (!isWork()) return;
+    const must = needIo();
+    const first = F().types.find(id => D.WORK_IO.ex[id]);
+    const ex = D.WORK_IO.ex[first] || D.WORK_IO.ex.base;
+    $('[data-bind="input"]').placeholder = (first ? '예) ' : '') + ex[0];
+    $('[data-bind="output"]').placeholder = (first ? '예) ' : '') + ex[1];
+    ['#ioEmIn', '#ioEmOut'].forEach(sel => {
+      const em = $(sel);
+      em.textContent = must ? '자료를 다루는 형태라 꼭 써 주세요' : '자료를 다루지 않는 앱이면 안 써도 됨';
+      em.classList.toggle('must', must);
+    });
   }
 
   function visibleAddons() {
@@ -410,8 +592,14 @@
 
   function renderAddons() {
     const f = F();
-    $('#addons').innerHTML = visibleAddons().map(a =>
-      `<button type="button" class="chip" data-addon="${a.id}" title="${esc(a.gloss)}" ${pressed(f.addons.includes(a.id))}>${esc(a.name)}<small>${esc(a.term)}</small></button>`).join('');
+    const list = visibleAddons();
+    $('#addons').innerHTML = list.map(a =>
+      `<button type="button" class="chip two" data-addon="${a.id}" title="${esc(a.gloss)}" ${pressed(f.addons.includes(a.id))}><b>${esc(a.name)}</b><small>${esc(a.term)}</small></button>`).join('');
+    /* 고른 기능이 무엇인지 아래에 풀어 쓴다 (마우스 올리기가 없는 화면에서도 보이게) */
+    const on = list.filter(a => f.addons.includes(a.id));
+    const gloss = $('#addonGloss');
+    gloss.hidden = !on.length;
+    gloss.innerHTML = on.map(a => `<li><b>${esc(a.name)}</b>${esc(a.gloss)}</li>`).join('');
   }
 
   function renderStyles() {
@@ -431,7 +619,9 @@
 
   /* 앱 설명 칸의 예시 글을 고른 형태에 맞춘다 */
   function renderDesc() {
-    $('[data-bind="desc"]').placeholder = exampleText(selectedTypes());
+    const types = selectedTypes();
+    const ex = !isWork() && !types.length ? groupExample() : null;
+    $('[data-bind="desc"]').placeholder = ex ? '예)\n' + ex.data.desc : exampleText(types);
   }
 
   function renderMode() {
@@ -471,7 +661,13 @@
     const typeReq = { label: '결과물 형태', ok: hasType && customOk, focus: hasType ? 'customType' : 'types' };
     const styleReq = { label: '분위기', ok: !!val('customStyle'), focus: 'customStyle', skip: f.style !== 'custom' };
     const descReq = { label: '앱 설명', ok: !!val('desc'), focus: 'desc' };
-    if (isWork()) return [typeReq, styleReq, descReq].filter(r => !r.skip);
+    if (isWork()) {
+      const io = needIo();
+      return [typeReq, styleReq,
+        { label: '들어오는 자료', ok: !!val('input'), focus: 'input', skip: !io },
+        { label: '나와야 하는 결과', ok: !!val('output'), focus: 'output', skip: !io },
+        descReq].filter(r => !r.skip);
+    }
     const site = isSite();
     return [
       { label: '교과·학년', ok: !!val('subject') && !!val('grade'), focus: val('subject') ? 'grade' : 'subject' },
@@ -486,11 +682,11 @@
 
   /* "○○을(를) 만들어 주세요"의 ○○ */
   function objectPhrase(ts) {
-    if (!ts.length) return `${blank('types', '결과물 형태')}을(를)`;
+    if (!ts.length) return `${blank('types', '결과물 형태')}를`;
     if (ts.length > 1) return '웹앱을';
     const one = ts[0];
     if (one.id !== 'custom') return one.obj;
-    return val('customType') ? `"${val('customType')}" 형태의 웹앱을` : `${blank('customType', '결과물 형태')}을(를)`;
+    return val('customType') ? `"${val('customType')}" 형태의 웹앱을` : `${blank('customType', '결과물 형태')}를`;
   }
 
   /* 결과물 형태와 기술 스택 (두 갈래 공통). dataLine = 마지막 줄(내용을 한곳에 모으기) */
@@ -523,13 +719,14 @@
     const base = sty.id === 'custom'
       ? [
         `분위기: ${val('customStyle') || blank('customStyle', '원하는 분위기')}`,
-        '색: 강조색은 {accent}을(를) 기본으로 하되, 위 분위기에 맞게 바탕색과 글자색을 정하고 글자와 바탕의 대비는 4.5:1 이상으로 맞춥니다.',
+        '색: 강조색은 {accent}입니다. 위 분위기에 맞게 바탕색과 글자색을 정하고, 글자와 바탕의 대비는 4.5:1 이상으로 맞춥니다.',
       ]
       : sty.lines;
     const design = base.map(l => l.replace('{accent}', `${acc.name}(${acc.hex})`));
     design.push('글꼴: Pretendard(읽기 쉬운 한글 글꼴), 본문 16px 이상, 줄 간격 1.6 이상, 제목과 본문의 크기 차이를 분명하게 합니다.');
     design.push(mid);
     design.push('한글 단어가 줄 중간에서 끊기지 않게 word-break: keep-all을 적용해 주세요.');
+    design.push('좁은 화면에서는 옆으로 나란한 칸을 위아래로 쌓고, 버튼과 누르는 칸은 손가락으로 누르기 쉬운 크기(가로세로 44px 이상)로 해 주세요.');
     if (tail) design.push(tail);
     if (val('styleNote')) design.push(`추가 요청: ${val('styleNote')}`);
     return design;
@@ -582,6 +779,18 @@
       '한 화면에서 가장 중요한 정보와 버튼이 먼저 눈에 띄게 하고, 설명 글은 짧게 써 주세요.',
       '움직임은 상태가 바뀌었음을 알려 주는 곳에만 짧게 쓰고, 기기의 "움직임 줄이기" 설정을 따라 주세요.') });
 
+    /* 들어오는 자료와 나와야 하는 결과: 자료를 다루는 형태는 비어 있으면 빈칸으로 표시한다 */
+    const must = needIo();
+    const one = k => val(k).replace(/\s*\n+\s*/g, ' ');
+    if (must || one('input') || one('output') || F().attachFile) {
+      const io = [];
+      if (must || one('input')) io.push(`들어오는 자료(입력): ${one('input') || blank('input', '들어오는 자료')}`);
+      if (must || one('output')) io.push(`나와야 하는 결과(출력): ${one('output') || blank('output', '나와야 하는 결과')}`);
+      if (F().attachFile) io.push('함께 첨부한 예시 파일의 열 이름·형식·양식을 기준으로 만들어 주세요. 파일에 없는 열이나 값은 지어내지 마세요.');
+      io.push('실제로 들어온 자료가 위 설명과 다르면 추측해서 처리하지 말고, 무엇이 다른지 화면에 알려 주세요.');
+      out.push({ title: '들어오는 자료와 나와야 하는 결과', lines: io });
+    }
+
     const desc = lines('desc');
     out.push({
       title: '앱 설명과 작동 방식',
@@ -629,11 +838,13 @@
     const goal = [];
     if (site) {
       goal.push('주 사용자: 학생, 동료 교사');
-      if (val('standard')) goal.push(`관련 성취기준: ${val('standard')}`);
+      lines('standard').forEach(s => goal.push(`관련 성취기준: ${s}`));
       goal.push(env);
       goal.push('링크와 설명은 제가 제공한 내용만 사용하고, 비어 있는 곳은 "예시"라고 표시해 주세요.');
     } else {
-      goal.push(`성취기준: ${val('standard') || blank('standard', '성취기준')}`);
+      const stds = lines('standard');
+      if (stds.length) stds.forEach(s => goal.push(`성취기준: ${s}`));
+      else goal.push(`성취기준: ${blank('standard', '성취기준')}`);
       goal.push(`학습 목표: 이 웹앱을 사용한 뒤 학생이 자신의 말로 설명할 수 있어야 하는 것 → ${val('goal') || blank('goal', '학습 목표')}`);
       if (val('difficulty')) goal.push(`학생이 어려워하는 점: ${val('difficulty')}`);
       goal.push(env);
@@ -716,7 +927,7 @@
     /* 모호한 말 찾기 */
     const f = F();
     const work = isWork();
-    const texts = [work ? '' : S.goal, work ? '' : S.difficulty,
+    const texts = [work ? '' : S.goal, work ? '' : S.difficulty, work ? f.input : '', work ? f.output : '',
       f.styleNote, f.customStyle, f.extra, f.customType, f.appName, f.desc].join('\n');
     const hits = D.VAGUE.filter(v => (!v.track || v.track === track()) && v.re.test(texts));
     const tips = hits.map(v => `<li><b>“${esc(v.word)}”</b> → ${esc((work && v.workFix) || v.fix)}</li>`);
@@ -724,7 +935,7 @@
     const d = val('desc');
     if (d && d.length < 40) {
       tips.push(work
-        ? '<li><b>앱 설명이 짧습니다</b> → 누가 왜 쓰는지, 화면별로 어떤 기능이 있으면 좋을지 써 주세요</li>'
+        ? '<li><b>앱 설명이 짧습니다</b> → 누가 왜 쓰는지, 무엇이 들어오고 나와야 하는지, 화면별 기능을 써 주세요</li>'
         : '<li><b>앱 설명이 짧습니다</b> → 페이지별로 어떤 기능이 있으면 좋을지 써 주세요</li>');
     }
     /* 채팅 AI(파일 하나)인데 설치·빌드가 필요한 도구를 적었으면 알려 준다 */
@@ -744,10 +955,29 @@
       const k = el.dataset.bind;
       owner(k)[k] = el.type === 'checkbox' ? el.checked : el.value;
       if (el.tagName === 'TEXTAREA') grow(el);
+      /* 교과를 쓰면 그 교과군 예시로 안내를 바꾸고, 성취기준을 고치면 목록의 선택 표시를 맞춘다 */
+      if (k === 'subject') { renderHints(); renderDesc(); }
+      else if (k === 'goal' || k === 'desc') renderHints();
+      else if (k === 'standard') renderStdList();
       update();
     } else if (el.dataset.fix) {
       S.fix[el.dataset.fix] = el.value;
       renderFix(); save();
+    } else if (el.id === 'stdQ') {
+      stdUi.q = el.value; stdUi.limit = 30;
+      renderStdList();
+    }
+  });
+
+  /* 성취기준 찾기: 교과·과목 고르기 */
+  document.addEventListener('change', e => {
+    const el = e.target;
+    if (el.id === 'stdGroup') {
+      stdUi.group = el.value; stdUi.subject = ''; stdUi.limit = 30;
+      renderStd(); renderHints(); renderDesc();
+    } else if (el.id === 'stdSubject') {
+      stdUi.subject = el.value; stdUi.limit = 30;
+      renderStdList();
     }
   });
 
@@ -771,15 +1001,20 @@
     const f = F();
 
     if (d.focus !== undefined) { focusTarget(d.focus); return; }
+    if (d.taste) { S.taste = d.taste; renderTaste(); save(); $(`[data-taste="${d.taste}"]`).focus(); return; }
+    if (d.std) { toggleStandard(d.std); return; }
+    if (d.stdMore !== undefined) { stdUi.limit += 30; renderStdList(); return; }
+    if (d.mfix) { S.mfix = d.mfix; save(); renderMobileFix(); $(`[data-mfix="${d.mfix}"]`).focus(); return; }
     if (d.device) { toggle(S.devices, d.device); renderDevices(); update(); return; }
     if (d.time) { S.time = d.time; renderDevices(); update(); return; }
     if (d.type) {
       toggle(f.types, d.type);
       renderTypes(); renderDesc(); update();
-      /* 터치 화면에는 마우스 올리기가 없으므로, 골랐을 때 예시를 잠깐 보여 준다 */
-      if (lastPointer === 'touch' && f.types.includes(d.type)) {
-        showTypePv(b, 'touch');
-        pvTimer = setTimeout(hideTypePv, 3600);
+      /* 터치·펜 화면에는 마우스 올리기가 없으므로, 카드를 눌러 골랐을 때 예시를 보여 준다.
+         예시 움직임이 세 번쯤 돈 뒤, 또는 다른 곳을 누르거나 화면을 움직이면 닫힌다 */
+      if (lastPointer !== 'mouse') {
+        if (f.types.includes(d.type)) { showTypePv(b, 'touch'); pvTimer = setTimeout(hideTypePv, 10000); }
+        else hideTypePv();
       }
       if (d.type === 'custom' && f.types.includes('custom')) $('[data-bind="customType"]').focus();
       return;
@@ -799,8 +1034,15 @@
       if (hasWork && !confirm('지금 작성한 내용이 예시로 바뀝니다. 계속할까요?')) return;
       const data = JSON.parse(JSON.stringify(ex.data));
       if (isWork()) S.work = Object.assign(freshWork(), data);
-      else Object.assign(S, data);
-      renderAll(); save(); return;
+      else {
+        Object.assign(S, data);
+        S.auto = { subject: '', grade: '' };
+        /* 성취기준 찾기도 이 예시의 교과로 맞춰, 같은 교과의 다른 성취기준을 바로 볼 수 있게 한다 */
+        stdUi.group = ex.group || ''; stdUi.subject = ''; stdUi.q = ''; stdUi.limit = 30;
+      }
+      renderAll(); save();
+      toast(`${ex.label} 예시로 채웠습니다. 내 수업에 맞게 고쳐 쓰세요`);
+      return;
     }
     if (b.id === 'reset') {
       const msg = isWork()
@@ -809,13 +1051,14 @@
       if (!confirm(msg)) return;
       if (isWork()) S.work = freshWork();
       else {
-        const keep = { track: S.track, work: S.work, mode: S.mode, review: S.review, fix: S.fix, deploy: S.deploy };
+        const keep = { track: S.track, work: S.work, mode: S.mode, review: S.review, fix: S.fix, deploy: S.deploy, taste: S.taste, mfix: S.mfix };
         S = Object.assign(fresh(), keep);
+        stdUi.group = ''; stdUi.subject = ''; stdUi.q = ''; stdUi.limit = 30;
       }
       renderAll(); save(); window.scrollTo(0, 0); return;
     }
     if (d.copyPrompt !== undefined) { copy(promptText(), b, '프롬프트를 복사했습니다'); return; }
-    if (d.copyFrom) { copy($(d.copyFrom).textContent, b, '복사했습니다'); return; }
+    if (d.copyFrom) { copy($(d.copyFrom).textContent, b, d.copyMsg || '복사했습니다'); return; }
     if (d.dstep !== undefined) { S.deploy = Number(d.dstep); save(); renderDeploy(d.move !== undefined); return; }
   });
 
@@ -956,6 +1199,28 @@
 
   /* ───────── 04: 배포 순서 ───────── */
   const CIRCLED = ['①', '②', '③', '④', '⑤'];
+
+  /* ⑤ 학생 기기에서 다시 테스트: 휴대전화에서 자주 생기는 문제를 고르면 수정 요청 예문이 나온다 */
+  function mobileFixHtml() {
+    const cur = findIn(D.MOBILE_FIXES, S.mfix) || D.MOBILE_FIXES[0];
+    return `<p class="mfix-q" id="mfixLabel">휴대전화에서 어떤 문제가 보이나요?</p>
+      <div class="chips" role="group" aria-labelledby="mfixLabel">${D.MOBILE_FIXES.map(m =>
+        `<button type="button" class="chip" data-mfix="${m.id}" ${pressed(m.id === cur.id)}>${esc(m.name)}</button>`).join('')}</div>
+      <div class="req"><p id="mfixOut">${esc(cur.text + '\n' + D.MOBILE_AFTER)}</p><button type="button" class="btn small" data-copy-from="#mfixOut">복사</button></div>`;
+  }
+  function renderMobileFix() {
+    const box = $('#mfix');
+    if (box) box.innerHTML = mobileFixHtml();
+  }
+  /* 고친 파일 다시 올리기: 주소가 유지되는 길과 바뀌는 길 */
+  const redeployHtml = () => `<div class="redeploy">
+      <p class="redeploy-title">고친 파일 다시 올리기</p>
+      <p class="ok"><b>${esc(D.REDEPLOY.keep[0])}</b>${esc(D.REDEPLOY.keep[1])}</p>
+      <p class="no"><b>${esc(D.REDEPLOY.avoid[0])}</b>${esc(D.REDEPLOY.avoid[1])}</p>
+    </div>`;
+  /* 배포 순서 안에서 넘기는 버튼에는 그 순서의 이름을 적는다 (페이지를 넘기는 버튼과 구분) */
+  const stepLabel = k => `${CIRCLED[k]} ${esc(D.DEPLOY[k].title)}`;
+
   function renderDeploy(moveFocus) {
     const i = Math.min(Math.max(S.deploy || 0, 0), D.DEPLOY.length - 1);
     const st = D.DEPLOY[i];
@@ -963,6 +1228,7 @@
       `<button type="button" class="dtab" role="tab" id="dtab${k}" aria-selected="${k === i}" aria-controls="dpanel" data-dstep="${k}"><i>${k + 1}</i>${esc(s.title)}</button>`).join('');
     const panel = $('#dpanel');
     panel.setAttribute('aria-labelledby', 'dtab' + i);
+    panel.classList.toggle('long', !!st.mobile);
     panel.innerHTML = `
       <figure><img src="${st.img}" width="${st.w}" height="${st.h}" alt="${esc(st.alt)}"></figure>
       <div class="dtext">
@@ -971,9 +1237,10 @@
         <ul>${st.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul>
         ${st.link ? `<div class="btns"><a class="btn primary" href="${st.link[1]}" target="_blank" rel="noopener">${esc(st.link[0])} ↗</a></div>` : ''}
         ${st.copy ? `<div class="req"><p id="dcopy">${esc(st.copy)}</p><button type="button" class="btn small" data-copy-from="#dcopy">복사</button></div>` : ''}
+        ${st.mobile ? `<div class="mfix" id="mfix">${mobileFixHtml()}</div>${redeployHtml()}` : ''}
         <div class="dnav">
-          ${i > 0 ? `<button type="button" class="btn ghost" data-dstep="${i - 1}" data-move>← 이전</button>` : ''}
-          ${i < D.DEPLOY.length - 1 ? `<button type="button" class="btn" data-dstep="${i + 1}" data-move>다음 →</button>` : `<a class="btn" href="#5">05 고급 →</a>`}
+          ${i > 0 ? `<button type="button" class="btn ghost" data-dstep="${i - 1}" data-move>← ${stepLabel(i - 1)}</button>` : ''}
+          ${i < D.DEPLOY.length - 1 ? `<button type="button" class="btn" data-dstep="${i + 1}" data-move>${stepLabel(i + 1)} →</button>` : `<a class="btn" href="#5">${goLabel(SCREENS[SCREENS.length - 1])} →</a>`}
         </div>
       </div>`;
     if (moveFocus) panel.focus({ preventScroll: true });
@@ -983,6 +1250,8 @@
   function renderAll() {
     renderTrack();
     syncInputs();
+    renderStd();
+    renderTaste();
     renderDevices();
     renderTypes();
     renderStyles();
@@ -997,7 +1266,7 @@
 
   /* 주소로 바로 들어온 경우(#2/work 등) 그 갈래로 시작한다 */
   const start = route();
-  if (start.n === 2 && start.sub) S.track = start.sub;
+  if (start.id === '2' && start.sub) S.track = start.sub;
   renderAll();
   showScreen(false);
 })();
