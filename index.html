@@ -464,12 +464,11 @@
 
     <aside class="out" aria-label="완성된 프롬프트">
       <div class="mode-box">
-        <p class="mode-q" id="modeLabel">어떤 AI로 만들까요?</p>
-        <div class="seg wide" role="group" aria-labelledby="modeLabel" id="mode">
+        <!-- 왼쪽의 작성 순서와 같은 줄, 같은 높이로 놓입니다 -->
+        <div class="mode" role="group" aria-label="어떤 AI로 만들까요?" id="mode">
           <button type="button" data-mode="chat"><b>채팅 AI</b><small>대화창에서 코드 받기</small></button>
           <button type="button" data-mode="agent" aria-expanded="false" aria-controls="agentInfo"><b>코딩 에이전트</b><small>AI가 직접 만들기</small></button>
         </div>
-        <p class="mode-note">처음이라면 채팅 AI를 고르세요. <button type="button" class="text-btn" id="agentAsk" aria-expanded="false" aria-controls="agentInfo">코딩 에이전트가 뭔가요?</button></p>
         <!-- '코딩 에이전트'를 누르면 뜨는 쉬운 설명 -->
         <div class="agent-info" id="agentInfo" role="region" aria-labelledby="agentTitle" hidden>
           <p class="tip-title" id="agentTitle">코딩 에이전트는 ‘직접 만들어 주는 AI’입니다</p>
@@ -481,9 +480,16 @@
           <button type="button" class="btn small" id="agentClose">알겠습니다</button>
         </div>
       </div>
-      <div class="meter" id="meter" role="status" aria-live="polite"></div>
-      <div class="prompt" id="prompt" tabindex="0" aria-label="프롬프트 미리보기"></div>
-      <ul class="vague" id="vague" aria-label="모호한 말"></ul>
+      <!-- 왼쪽 단계 카드와 위아래 끝이 맞는 카드 -->
+      <div class="out-card">
+        <header>
+          <h3 id="outTitle"></h3>
+          <p class="mode-note">처음이라면 채팅 AI를 고르세요. <button type="button" class="text-btn" id="agentAsk" aria-expanded="false" aria-controls="agentInfo">코딩 에이전트가 뭔가요?</button></p>
+        </header>
+        <div class="meter" id="meter" role="status" aria-live="polite"></div>
+        <div class="prompt" id="prompt" tabindex="0" aria-label="프롬프트 미리보기"></div>
+        <ul class="vague" id="vague" aria-label="모호한 말"></ul>
+      </div>
       <div class="out-actions">
         <button type="button" class="btn primary" data-copy-prompt>프롬프트 복사</button>
         <a class="go" href="#3">03 제작으로 →</a>

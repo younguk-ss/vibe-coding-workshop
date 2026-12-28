@@ -260,6 +260,17 @@
     $('.builder .step:not([hidden]) h3').focus({ preventScroll: true });
   }
 
+  /* ───────── 02: 화면 높이에 맞추기 ─────────
+     위쪽 메뉴와 머리의 높이는 창 너비에 따라 달라지므로 재서 알려 준다. 왼쪽·오른쪽 상자의 위아래 끝이 이 값으로 맞는다 */
+  function fitBuild() {
+    const b = $('.builder');
+    if (b.offsetParent) b.style.setProperty('--build-top', `${b.getBoundingClientRect().top + window.scrollY}px`);
+  }
+  if (window.ResizeObserver) {
+    const ro = new ResizeObserver(fitBuild);
+    [$('.top'), $('.build-head')].forEach(el => ro.observe(el));
+  }
+
   /* ───────── 02: 코딩 에이전트 설명 ─────────
      '코딩 에이전트'나 '코딩 에이전트가 뭔가요?'를 누르면 열리고, 바깥을 누르거나 Esc로 닫힌다 */
   function setAgentInfo(open) {
@@ -269,7 +280,7 @@
   $('#agentAsk').addEventListener('click', () => setAgentInfo($('#agentInfo').hidden));
   $('#agentClose').addEventListener('click', () => { setAgentInfo(false); $('#agentAsk').focus(); });
   document.addEventListener('click', e => {
-    if (!$('#agentInfo').hidden && !(e.target.closest && e.target.closest('.mode-box'))) setAgentInfo(false);
+    if (!$('#agentInfo').hidden && !(e.target.closest && e.target.closest('.mode-box, #agentAsk'))) setAgentInfo(false);
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') setAgentInfo(false); });
 
@@ -692,7 +703,7 @@
     $('#envNow').textContent = [names || '기기를 골라 주세요', time, S.attach ? '자료 첨부' : '자료 첨부 안 함'].join(' · ');
   }
 
-  /* 카드에는 기술 이름 대신 무엇을 하는 앱인지 적는다 (demos.js의 한 줄 설명) */
+  /* 카드: 이름 → 무엇을 하는 앱인지(demos.js의 한 줄 설명) → 작은 글씨로 기술명(data.js의 term). '직접 쓰기'에는 기술명이 없다 */
   const typeCap = t => { const d = DEMOS[t.id]; return d ? (isWork() && d.workCap) || d.cap : '원하는 형태를 한 줄로 씁니다'; };
 
   function renderTypes() {
@@ -705,7 +716,7 @@
       hideTypePv();
       box.dataset.key = key;
       box.innerHTML = typeList().map(view).map(t =>
-        `<button type="button" class="type" data-type="${t.id}" ${pressed(f.types.includes(t.id))}><b>${esc(t.name)}</b><small>${esc(typeCap(t))}</small></button>`).join('');
+        `<button type="button" class="type" data-type="${t.id}" ${pressed(f.types.includes(t.id))}><b>${esc(t.name)}</b><small>${esc(typeCap(t))}</small>${t.id === 'custom' ? '' : `<i class="tech">${esc(t.term)}</i>`}</button>`).join('');
     } else {
       $$('.type', box).forEach(b => b.setAttribute('aria-pressed', String(f.types.includes(b.dataset.type))));
     }
@@ -780,6 +791,7 @@
 
   function renderMode() {
     $$('#mode button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === S.mode)));
+    $('#outTitle').textContent = `${S.mode === 'agent' ? '코딩 에이전트' : '채팅 AI'}에게 줄 프롬프트`;
   }
 
   function syncInputs() {
