@@ -143,6 +143,8 @@
     $$('.screen').forEach(s => {
       s.hidden = s.dataset.screen !== id || (s.dataset.view || '') !== part;
     });
+    /* 프롬프트 만들기 화면은 좌우 여백 없이 넓게 쓴다 (styles.css의 body.wide) */
+    document.body.classList.toggle('wide', part === 'build');
     const nav = $('.steps');
     $$('.steps a').forEach(a => {
       if (a.dataset.step !== id) { a.removeAttribute('aria-current'); return; }
@@ -192,7 +194,7 @@
 
   window.addEventListener('hashchange', () => onRoute(true));
 
-  /* ← → 키: 이전·다음 버튼과 같은 곳으로 간다 (04 배포에서는 먼저 배포 순서를 넘긴다) */
+  /* ← → 키: 이전·다음 버튼과 같은 곳으로 간다 (02 만들기와 04 배포에서는 먼저 그 안의 단계를 넘긴다) */
   document.addEventListener('keydown', e => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
@@ -203,12 +205,76 @@
       const d = S.deploy + dir;
       if (d >= 0 && d < D.DEPLOY.length) { S.deploy = d; save(); renderDeploy(true); e.preventDefault(); return; }
     }
+    if (route().sub && stepAt() + dir >= 0 && stepAt() + dir < steps().length) { goStep(stepAt() + dir); e.preventDefault(); return; }
     const a = $(dir > 0 ? '#pager .next' : '#pager .prev');
     if (a) { location.hash = a.getAttribute('href'); e.preventDefault(); }
   });
 
+  /* ───────── 02: 한 번에 한 단계씩 ─────────
+     갈래별 단계. id = index.html의 단계 칸(st1~st4), name = 위쪽 순서 표시에 보이는 이름 */
+  const STEPS = {
+    lesson: [
+      { id: 'st1', name: '배울 내용' },
+      { id: 'st2', name: '앱 형태' },
+      { id: 'st3', name: '분위기' },
+      { id: 'st4', name: '앱 설명' },
+    ],
+    work: [
+      { id: 'st2', name: '앱 형태' },
+      { id: 'st3', name: '분위기' },
+      { id: 'st4', name: '자료와 앱 설명' },
+    ],
+  };
+  const stepUi = { lesson: 0, work: 0 };   // 갈래별로 지금 보고 있는 단계
+  const steps = () => STEPS[track()];
+  const stepAt = () => stepUi[track()];
+  /* 빈칸이 들어 있는 단계 (key = 빈칸이 가리키는 입력 칸) */
+  const fieldOf = key => (key === 'types' ? $('#types') : $(`[data-bind="${key}"]`));
+  const stepOf = key => { const el = fieldOf(key); return el ? steps().findIndex(st => st.id === el.closest('.step').id) : -1; };
+
+  function renderSteps() {
+    const list = steps();
+    const at = stepAt();
+    const miss = requirements().filter(r => !r.ok).map(r => stepOf(r.focus));
+    $$('.builder .step').forEach(el => { el.hidden = el.id !== list[at].id; });
+    $('#stepper').innerHTML = list.map((st, i) => {
+      const n = miss.filter(m => m === i).length;
+      const state = n ? `<small class="todo">빈칸 ${n}</small>` : '<small class="ok">✓<span class="sr"> 다 썼습니다</span></small>';
+      return `<button type="button" data-step-go="${i}"${i === at ? ' aria-current="step"' : ''}><b>${i + 1}</b><span>${esc(st.name)}</span>${state}</button>`;
+    }).join('');
+    $('#stepNav').innerHTML =
+      (at > 0 ? `<button type="button" class="btn ghost" data-step-go="${at - 1}">← ${esc(list[at - 1].name)}</button>` : '') +
+      (at < list.length - 1
+        ? `<button type="button" class="btn primary" data-step-go="${at + 1}">다음: ${esc(list[at + 1].name)} →</button>`
+        : '<p>마지막 단계입니다. 다 썼으면 <b>프롬프트 복사</b>를 누르세요.</p>');
+  }
+
+  function goStep(i, keepFocus) {
+    stepUi[track()] = i;
+    hideTypePv();
+    renderSteps();
+    /* 숨어 있던 칸은 높이를 잴 수 없었으므로, 보이게 된 뒤에 글 길이에 맞춘다 */
+    $$('.builder .step:not([hidden]) textarea').forEach(grow);
+    if (keepFocus) return;
+    window.scrollTo(0, 0);
+    $('.builder .step:not([hidden]) h3').focus({ preventScroll: true });
+  }
+
+  /* ───────── 02: 코딩 에이전트 설명 ─────────
+     '코딩 에이전트'나 '코딩 에이전트가 뭔가요?'를 누르면 열리고, 바깥을 누르거나 Esc로 닫힌다 */
+  function setAgentInfo(open) {
+    $('#agentInfo').hidden = !open;
+    ['#agentAsk', '#mode [data-mode="agent"]'].forEach(sel => $(sel).setAttribute('aria-expanded', String(open)));
+  }
+  $('#agentAsk').addEventListener('click', () => setAgentInfo($('#agentInfo').hidden));
+  $('#agentClose').addEventListener('click', () => { setAgentInfo(false); $('#agentAsk').focus(); });
+  document.addEventListener('click', e => {
+    if (!$('#agentInfo').hidden && !(e.target.closest && e.target.closest('.mode-box'))) setAgentInfo(false);
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') setAgentInfo(false); });
+
   /* ───────── 02: 작성 가이드 (앱 설명 · 추가 요청) ─────────
-     이름 줄에 마우스를 올리면 CSS로 열리고, 버튼을 누르면 고정된다(터치 화면용).
+     '작성 가이드'에 마우스를 올리면 CSS로 열리고, 버튼을 누르면 고정된다(터치 화면용).
      바깥을 누르거나 Esc로 닫는다. .tip 이 붙은 줄이면 모두 같은 방식으로 동작한다. */
   function setTip(wrap, open) {
     wrap.classList.toggle('open', open);
@@ -386,17 +452,87 @@
       if (a.dataset.trackLink === t) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     });
-    let k = 0;
-    $$('.builder .step').forEach(st => { if (!st.hidden) $('.num', st).textContent = ++k; });
-    $('#exBtns').innerHTML = D.EXAMPLES[t].map(ex =>
-      `<button type="button" class="chip plain" data-example="${ex.id}">${esc(ex.label)}</button>`).join('');
+    renderExamples();
+    renderSteps();
     const ph = D.PLACEHOLDERS[t];
-    Object.keys(ph).forEach(key => { const el = $(`[data-bind="${key}"]`); if (el) el.placeholder = ph[key]; });
+    Object.keys(ph).forEach(key => { const el = $(`[data-bind="${key}"]`); if (el) el.placeholder = eg(ph[key]); });
     renderHints();
   }
 
-  /* ───────── 02: 교과군별 예시 ─────────
-     교과군 = 성취기준 찾기에서 고른 교과. 고르지 않았으면 '교과' 칸에 쓴 글에서 짐작한다 */
+  /* ───────── 02: 예시로 시작하기 ─────────
+     목록에서 고르면 바로 채운다. 쓰던 내용은 잠시 간직해 두고, 예시를 고치기 전까지 '되돌리기'로 되살린다 */
+  const exUi = { lesson: '', work: '' };   // 갈래별로 고른 예시
+  let exUndo = null;                       // { track, before: 채우기 전 내용, filled: 채운 직후 내용 }
+  /* 예시가 바꾸는 부분만 꺼낸다 */
+  function exPart() {
+    if (isWork()) return S.work;
+    const part = { auto: S.auto };
+    Object.keys(D.EXAMPLES.lesson[0].data).forEach(k => { part[k] = S[k]; });
+    return part;
+  }
+  const exNow = () => JSON.stringify(exPart());
+  const canUndo = () => !!exUndo && exUndo.track === track() && exUndo.filled === exNow();
+
+  function renderExamples() {
+    const t = track();
+    const opt = ex => `<option value="${ex.id}">${esc(ex.label)}</option>`;
+    const list = D.EXAMPLES[t];
+    const levels = Array.from(new Set(list.map(ex => ex.level || '')));
+    $('#exPick').innerHTML = `<option value="">${t === 'work' ? '업무 예시 고르기' : '교과 예시 고르기 (중·고등)'}</option>` +
+      levels.map(lv => {
+        const rows = list.filter(ex => (ex.level || '') === lv).map(opt).join('');
+        return lv ? `<optgroup label="${esc(lv)}">${rows}</optgroup>` : rows;
+      }).join('');
+    $('#exPick').value = exUi[t];
+  }
+  const renderUndo = () => { $('#exUndo').hidden = !canUndo(); };
+
+  function setExPart(part) {
+    if (isWork()) S.work = part;
+    else {
+      Object.assign(S, part);
+      stdUi.subject = ''; stdUi.q = ''; stdUi.limit = 30;
+      stdUi.group = '';
+      stdUi.group = currentGroup();
+      /* 성취기준 찾기도 같은 교과·과목으로 맞추고, 고른 성취기준이 보이게 한다 */
+      const at = STD ? STD.subjects.findIndex(x => x.s === S.subject && x.items.some(([code]) => S.standard.includes(`[${code}]`))) : -1;
+      if (at >= 0) { stdUi.subject = String(at); stdUi.limit = STD.subjects[at].items.length; }
+    }
+  }
+  function showPickedStd() {
+    const list = $('#stdList');
+    const on = $('.std-item[aria-pressed="true"]', list);
+    if (on) list.scrollTop += on.getBoundingClientRect().top - list.getBoundingClientRect().top - 8;
+  }
+
+  function fillExample(id) {
+    const t = track();
+    const ex = findIn(D.EXAMPLES[t], id);
+    if (!ex) return;
+    /* 예시를 고치지 않고 다른 예시로 바꾸는 중이면, 맨 처음에 쓰던 내용을 계속 간직한다 */
+    const before = canUndo() ? exUndo.before : exNow();
+    const data = JSON.parse(JSON.stringify(ex.data));
+    setExPart(t === 'work' ? Object.assign(freshWork(), data) : Object.assign(data, { auto: { subject: '', grade: '' } }));
+    exUi[t] = id;
+    exUndo = { track: t, before, filled: exNow() };
+    renderAll(); save(); showPickedStd();
+    toast(`예시로 채웠습니다. ${t === 'work' ? '내 일' : '내 수업'}에 맞게 고쳐 쓰세요`);
+  }
+
+  $('#exPick').addEventListener('change', e => {
+    if (e.target.value) fillExample(e.target.value);
+    else e.target.value = exUi[track()];
+  });
+  $('#exUndo').addEventListener('click', () => {
+    if (!canUndo()) return;
+    setExPart(JSON.parse(exUndo.before));
+    exUndo = null; exUi[track()] = '';
+    renderAll(); save(); showPickedStd();
+    toast('쓰던 내용으로 되돌렸습니다');
+    $('#exPick').focus();
+  });
+
+  /* 교과군 = 성취기준 찾기에서 고른 교과. 고르지 않았으면 '과목' 칸에 쓴 글에서 짐작한다 */
   function currentGroup() {
     if (stdUi.group) return stdUi.group;
     const subj = S.subject.trim();
@@ -406,25 +542,26 @@
     const hit = subj && D.GROUPS.find(g => g.re.test(subj));
     return hit ? hit.name : '';
   }
+  /* 지금 교과에 가장 가까운 예시: 과목 이름과 학교급이 같은 것 → 과목이 같은 것 → 학교급이 같은 것 → 첫 번째 */
   function groupExample() {
     const g = currentGroup();
-    return (g && D.EXAMPLES.lesson.find(ex => ex.group === g)) || null;
+    const list = D.EXAMPLES.lesson.filter(ex => ex.group === g);
+    const sub = STD && stdUi.subject ? STD.subjects[Number(stdUi.subject)] : null;
+    const name = sub ? sub.s : S.subject.trim();
+    const grade = sub ? sub.lv : S.grade;
+    const level = /고/.test(grade) ? '고등학교' : /중/.test(grade) ? '중학교' : '';
+    const same = list.filter(ex => ex.data.subject === name);
+    return same.find(ex => ex.level === level) || same[0] || list.find(ex => ex.level === level) || list[0] || null;
   }
 
-  /* 교과군에 맞는 예시를 입력 칸의 예시 글로 보여 주고, 아직 비어 있으면 '예시로 채우기'를 권한다 */
+  /* 입력 칸에 흐리게 보이는 예시 글. 이미 쓴 글로 오해하지 않게 '예)'를 붙인다 */
+  const eg = text => (/^예[):]/.test(text) ? text : `예) ${text}`);
   function renderHints() {
     if (isWork()) return;
     const ex = groupExample();
-    const ph = D.PLACEHOLDERS.lesson;
-    $('[data-bind="goal"]').placeholder = ex ? ex.data.goal : ph.goal;
-    $('[data-bind="difficulty"]').placeholder = ex ? ex.data.difficulty : ph.difficulty;
-    $('[data-bind="appName"]').placeholder = ex ? ex.data.appName : ph.appName;
-    const offer = $('#exOffer');
-    const empty = !S.goal.trim() || !S.desc.trim();
-    if (!ex || !empty) { offer.hidden = true; offer.innerHTML = ''; return; }
-    offer.hidden = false;
-    offer.innerHTML = `<span><b>${esc(ex.group)}</b> 예시가 있습니다. 학습 목표 · 어려워하는 점 · 앱 설명까지 채워서 보여 드립니다.</span>
-      <button type="button" class="btn small" data-example="${ex.id}">${esc(ex.label)} 예시로 채우기</button>`;
+    ['goal', 'difficulty', 'appName'].forEach(k => {
+      $(`[data-bind="${k}"]`).placeholder = eg(ex ? ex.data[k] : D.PLACEHOLDERS.lesson[k]);
+    });
   }
 
   /* ───────── 02: 성취기준 찾기 ─────────
@@ -432,6 +569,10 @@
      자료 형식: { source, subjects: [{ g: 교과, k: 과목 구분(전문 교과만), s: 과목, lv: 학교급·학년, items: [[코드, 문장], …] }] } */
   let STD = null;
   let stdAsked = false;
+  /* 중학교 → 고등학교 → 초등학교 순서로 보여 준다 */
+  const LEVELS = ['중학교', '고등학교', '초등학교'];
+  const levelOf = s => (/^중/.test(s.lv) ? 0 : /^초/.test(s.lv) ? 2 : 1);
+  const stdOrder = () => STD.subjects.map((s, i) => ({ s, i })).sort((a, b) => levelOf(a.s) - levelOf(b.s) || a.i - b.i);
   /* 지금 고른 교과·과목(목록에서의 순번)·검색어, 한 번에 보여 줄 개수 */
   const stdUi = { group: '', subject: '', q: '', limit: 30 };
   function loadStandards() {
@@ -458,17 +599,15 @@
     $('#stdInfo').textContent = [STD.source, STD.note,
       `성취기준 ${total.toLocaleString('ko-KR')}개`].filter(Boolean).join(' · ');
     const opt = (v, text, cur) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(text)}</option>`;
-    $('#stdGroup').innerHTML = opt('', '전체 교과', stdUi.group) + groups.map(g => opt(g, (D.GROUPS.find(x => x.name === g) || {}).label || g, stdUi.group)).join('');
+    $('#stdGroup').innerHTML = opt('', '교과 고르기', stdUi.group) + groups.map(g => opt(g, (D.GROUPS.find(x => x.name === g) || {}).label || g, stdUi.group)).join('');
     const sSel = $('#stdSubject');
-    /* 과목 구분(k)이 있으면 그 이름으로 묶는다: 전문 공통 · 전공 일반 · 전공 실무 */
-    const inGroup = subs.map((s, i) => ({ s, i })).filter(x => stdUi.group && x.s.g === stdUi.group);
-    const kinds = Array.from(new Set(inGroup.map(x => x.s.k || '')));
-    sSel.innerHTML = opt('', stdUi.group ? '전체 과목' : '교과를 먼저 고르세요', stdUi.subject) +
-      kinds.map(k => {
-        const rows = inGroup.filter(x => (x.s.k || '') === k)
-          .map(x => opt(String(x.i), k ? x.s.s : `${x.s.s} · ${x.s.lv}`, stdUi.subject)).join('');
-        return k ? `<optgroup label="${esc(k)}">${rows}</optgroup>` : rows;
-      }).join('');
+    /* 학교급으로 묶고, 과목 구분(k)이 있으면 그 이름으로 묶는다: 전문 공통 · 전공 일반 · 전공 실무 */
+    const kindOf = s => s.k || LEVELS[levelOf(s)];
+    const inGroup = stdOrder().filter(x => stdUi.group && x.s.g === stdUi.group);
+    const kinds = Array.from(new Set(inGroup.map(x => kindOf(x.s))));
+    sSel.innerHTML = opt('', stdUi.group ? '전체 과목' : '과목 고르기', stdUi.subject) +
+      kinds.map(k => `<optgroup label="${esc(k)}">${inGroup.filter(x => kindOf(x.s) === k)
+        .map(x => opt(String(x.i), x.s.k || x.s.lv === k ? x.s.s : `${x.s.s} · ${x.s.lv}`, stdUi.subject)).join('')}</optgroup>`).join('');
     sSel.disabled = !stdUi.group;
     $('#stdQ').value = stdUi.q;
     renderStdList();
@@ -484,7 +623,7 @@
     }
     const terms = q.split(/\s+/).filter(Boolean);
     const rows = [];
-    STD.subjects.forEach((sub, si) => {
+    stdOrder().forEach(({ s: sub, i: si }) => {
       if (stdUi.group && sub.g !== stdUi.group) return;
       if (stdUi.subject && String(si) !== stdUi.subject) return;
       sub.items.forEach(([code, text], k) => {
@@ -494,7 +633,7 @@
       });
     });
     if (!rows.length) {
-      list.innerHTML = '<li class="std-empty">찾는 성취기준이 없습니다. 아래 ‘성취기준’ 칸에 직접 입력해 주세요.</li>';
+      list.innerHTML = '<li class="std-empty">찾는 성취기준이 없습니다. ‘성취기준’ 칸에 직접 입력해 주세요.</li>';
       return;
     }
     const shown = rows.slice(0, stdUi.limit);
@@ -544,7 +683,17 @@
       `<button type="button" class="chip" data-device="${d.id}" ${pressed(S.devices.includes(d.id))}>${esc(d.name)}</button>`).join('');
     $('#times').innerHTML = D.TIMES.map(t =>
       `<button type="button" class="chip" data-time="${t.id}" ${pressed(S.time === t.id)}>${esc(t.name)}</button>`).join('');
+    renderEnv();
   }
+  /* 접어 둔 '사용 환경'의 지금 값 */
+  function renderEnv() {
+    const names = D.DEVICES.filter(d => S.devices.includes(d.id)).map(d => d.name).join(', ');
+    const time = (D.TIMES.find(t => t.id === S.time) || D.TIMES[1]).name;
+    $('#envNow').textContent = [names || '기기를 골라 주세요', time, S.attach ? '자료 첨부' : '자료 첨부 안 함'].join(' · ');
+  }
+
+  /* 카드에는 기술 이름 대신 무엇을 하는 앱인지 적는다 (demos.js의 한 줄 설명) */
+  const typeCap = t => { const d = DEMOS[t.id]; return d ? (isWork() && d.workCap) || d.cap : '원하는 형태를 한 줄로 씁니다'; };
 
   function renderTypes() {
     /* 카드는 갈래·맡길 곳이 바뀔 때만 다시 만들고, 그 밖에는 선택 표시만 바꾼다.
@@ -556,20 +705,16 @@
       hideTypePv();
       box.dataset.key = key;
       box.innerHTML = typeList().map(view).map(t =>
-        `<button type="button" class="type" data-type="${t.id}" ${pressed(f.types.includes(t.id))}><b>${esc(t.name)}</b><small>${esc(t.term)}</small></button>`).join('');
+        `<button type="button" class="type" data-type="${t.id}" ${pressed(f.types.includes(t.id))}><b>${esc(t.name)}</b><small>${esc(typeCap(t))}</small></button>`).join('');
     } else {
       $$('.type', box).forEach(b => b.setAttribute('aria-pressed', String(f.types.includes(b.dataset.type))));
     }
     const picked = selectedTypes();
     $('#customWrap').hidden = !f.types.includes('custom');
-    const say = $('#say');
-    if (!picked.length) { say.hidden = true; say.innerHTML = ''; }
-    else {
-      say.hidden = false;
-      say.innerHTML = `<span class="lbl">이렇게 말합니다</span>` + picked.map(t =>
-        `<div class="one"><q>${esc(t.say)}</q><dl>${
-          t.terms.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div>`).join('');
-    }
+    $('#sayMore').hidden = !picked.length;
+    $('#say').innerHTML = picked.map(t =>
+      `<div class="one"><b>${esc(t.name)} · ${esc(t.term)}</b><q>${esc(t.say)}</q><dl>${
+        t.terms.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div>`).join('');
     renderAddons();
     renderIo();
   }
@@ -602,12 +747,13 @@
     const f = F();
     const list = visibleAddons();
     $('#addons').innerHTML = list.map(a =>
-      `<button type="button" class="chip two" data-addon="${a.id}" title="${esc(a.gloss)}" ${pressed(f.addons.includes(a.id))}><b>${esc(a.name)}</b><small>${esc(a.term)}</small></button>`).join('');
+      `<button type="button" class="chip" data-addon="${a.id}" title="${esc(a.gloss)}" ${pressed(f.addons.includes(a.id))}>${esc(a.name)}</button>`).join('');
     /* 고른 기능이 무엇인지 아래에 풀어 쓴다 (마우스 올리기가 없는 화면에서도 보이게) */
     const on = list.filter(a => f.addons.includes(a.id));
     const gloss = $('#addonGloss');
     gloss.hidden = !on.length;
-    gloss.innerHTML = on.map(a => `<li><b>${esc(a.name)}</b>${esc(a.gloss)}</li>`).join('');
+    gloss.innerHTML = on.map(a => `<li><b>${esc(a.name)}</b>${esc(a.gloss)} (${esc(a.term)})</li>`).join('');
+    $('#addNow').textContent = on.length ? on.map(a => a.name).join(', ') : '안 골라도 됩니다';
   }
 
   function renderStyles() {
@@ -678,7 +824,7 @@
     }
     const site = isSite();
     return [
-      { label: '교과·학년', ok: !!val('subject') && !!val('grade'), focus: val('subject') ? 'grade' : 'subject' },
+      { label: '과목·학년', ok: !!val('subject') && !!val('grade'), focus: val('subject') ? 'grade' : 'subject' },
       { label: '성취기준', ok: !!val('standard'), focus: 'standard', skip: site },
       { label: '학습 목표', ok: !!val('goal'), focus: 'goal', skip: site },
       typeReq, styleReq, descReq,
@@ -822,7 +968,7 @@
     const out = [];
 
     /* 1. 역할 및 목적 */
-    const who = `${val('grade') || blank('grade', '학년')} ${val('subject') || blank('subject', '교과')}`;
+    const who = `${val('grade') || blank('grade', '학년')} ${val('subject') || blank('subject', '과목')}`;
     const obj = objectPhrase(ts);
     const role = ['당신은 베테랑 프론트엔드 개발자이자, 학습자 관점에서 화면을 설계하는 UX/UI 디자이너입니다.'];
     if (site) {
@@ -928,9 +1074,9 @@
     const meter = $('#meter');
     meter.classList.toggle('ok', miss.length === 0);
     meter.innerHTML = miss.length
-      ? `<span class="big">${miss.length}</span><span class="lbl">빈칸<br>AI가 임의로 채웁니다</span>
+      ? `<span class="big">${miss.length}</span><span class="lbl"><b>곳이 비어 있습니다</b>비워 두면 AI가 임의로 정합니다</span>
          <span class="miss">${miss.map(r => `<button type="button" class="blank" data-focus="${r.focus}">${esc(r.label)}</button>`).join('')}</span>`
-      : `<span class="big">✓</span><span class="lbl">빈칸 없음 · 복사해서 AI에게 전달하세요</span>`;
+      : `<span class="big">✓</span><span class="lbl"><b>빈칸이 없습니다</b>복사해서 AI에게 전달하세요</span>`;
 
     /* 모호한 말 찾기 */
     const f = F();
@@ -954,7 +1100,7 @@
     renderLibInsert();
   }
 
-  function update() { renderPrompt(); save(); }
+  function update() { renderPrompt(); renderSteps(); renderUndo(); save(); }
 
   /* ───────── 02: 입력 처리 ───────── */
   document.addEventListener('input', e => {
@@ -963,10 +1109,10 @@
       const k = el.dataset.bind;
       owner(k)[k] = el.type === 'checkbox' ? el.checked : el.value;
       if (el.tagName === 'TEXTAREA') grow(el);
-      /* 교과를 쓰면 그 교과군 예시로 안내를 바꾸고, 성취기준을 고치면 목록의 선택 표시를 맞춘다 */
-      if (k === 'subject') { renderHints(); renderDesc(); }
-      else if (k === 'goal' || k === 'desc') renderHints();
+      /* 과목·학년을 쓰면 그에 가까운 예시 글로 바꾸고, 성취기준을 고치면 목록의 선택 표시를 맞춘다 */
+      if (k === 'subject' || k === 'grade') { renderHints(); renderDesc(); }
       else if (k === 'standard') renderStdList();
+      if (k === 'attach') renderEnv();
       update();
     } else if (el.dataset.fix) {
       S.fix[el.dataset.fix] = el.value;
@@ -985,7 +1131,7 @@
       renderStd(); renderHints(); renderDesc();
     } else if (el.id === 'stdSubject') {
       stdUi.subject = el.value; stdUi.limit = 30;
-      renderStdList();
+      renderStdList(); renderHints(); renderDesc();
     }
   });
 
@@ -994,10 +1140,13 @@
     if (i >= 0) list.splice(i, 1); else list.push(id);
   }
 
+  /* 빈칸을 누르면 그 칸이 있는 단계를 열고 그 칸으로 간다 */
   function focusTarget(key) {
-    const el = key === 'types' ? $('#types .type') : $(`[data-bind="${key}"]`);
+    const el = key === 'types' ? $('#types .type') : fieldOf(key);
     if (!el) return;
     if (!route().sub) location.hash = '#2/' + track();
+    const at = stepOf(key);
+    if (at >= 0 && at !== stepAt()) goStep(at, true);
     el.scrollIntoView({ block: 'center', behavior: 'smooth' });
     el.focus({ preventScroll: true });
   }
@@ -1009,6 +1158,7 @@
     const f = F();
 
     if (d.focus !== undefined) { focusTarget(d.focus); return; }
+    if (d.stepGo !== undefined) { goStep(Number(d.stepGo)); return; }
     if (d.taste) { S.taste = d.taste; renderTaste(); save(); $(`[data-taste="${d.taste}"]`).focus(); return; }
     if (d.std) { toggleStandard(d.std); return; }
     if (d.stdMore !== undefined) { stdUi.limit += 30; renderStdList(); return; }
@@ -1034,23 +1184,10 @@
       return;
     }
     if (d.accent) { f.accent = d.accent; renderStyles(); update(); return; }
-    if (d.mode) { S.mode = d.mode; renderMode(); renderTypes(); update(); return; }
-    if (d.example) {
-      const ex = D.EXAMPLES[track()].find(x => x.id === d.example);
-      if (!ex) return;
-      const hasWork = isWork() ? (val('appName') || val('desc')) : (val('standard') || val('goal') || val('desc'));
-      if (hasWork && !confirm('지금 작성한 내용이 예시로 바뀝니다. 계속할까요?')) return;
-      const data = JSON.parse(JSON.stringify(ex.data));
-      if (isWork()) S.work = Object.assign(freshWork(), data);
-      else {
-        Object.assign(S, data);
-        S.auto = { subject: '', grade: '' };
-        /* 성취기준 찾기도 이 예시의 교과로 맞춰, 같은 교과의 다른 성취기준을 바로 볼 수 있게 한다 */
-        stdUi.group = ex.group || ''; stdUi.subject = ''; stdUi.q = ''; stdUi.limit = 30;
-      }
-      renderAll(); save();
-      toast(`${ex.label} 예시로 채웠습니다. 내 수업에 맞게 고쳐 쓰세요`);
-      return;
+    if (d.mode) {
+      /* 코딩 에이전트를 누르면 무엇인지 설명을 함께 띄운다. 이미 골라져 있으면 누를 때마다 열고 닫는다 */
+      setAgentInfo(d.mode === 'agent' && (S.mode !== 'agent' || $('#agentInfo').hidden));
+      S.mode = d.mode; renderMode(); renderTypes(); update(); return;
     }
     if (b.id === 'reset') {
       const msg = isWork()
@@ -1063,6 +1200,7 @@
         S = Object.assign(fresh(), keep);
         stdUi.group = ''; stdUi.subject = ''; stdUi.q = ''; stdUi.limit = 30;
       }
+      exUi[track()] = ''; exUndo = null; stepUi[track()] = 0;
       renderAll(); save(); window.scrollTo(0, 0); return;
     }
     if (d.copyPrompt !== undefined) { copy(promptText(), b, '프롬프트를 복사했습니다'); return; }
@@ -1170,18 +1308,16 @@
   /* 점검표: 고른 갈래의 항목을 보여 준다 */
   const reviewList = () => (isWork() ? D.REVIEW_WORK : D.REVIEW);
   function renderReviewCount() {
-    const ids = reviewList().flatMap(g => g.items.map(([id]) => id));
-    const done = ids.filter(id => S.review.includes(id)).length;
+    const list = reviewList();
+    const done = list.filter(([id]) => S.review.includes(id)).length;
     const c = $('#reviewCount');
-    c.textContent = `${done}/${ids.length}`;
-    c.classList.toggle('all', done === ids.length);
+    c.textContent = `${done}/${list.length}`;
+    c.classList.toggle('all', done === list.length);
   }
 
   function renderReview() {
-    $('#review').innerHTML = reviewList().map(g => `
-      <div><h4>${esc(g.group)}</h4>${g.items.map(([id, text]) =>
-        `<label class="tick"><input type="checkbox" data-review="${id}" ${S.review.includes(id) ? 'checked' : ''}><span>${esc(text)}</span></label>`).join('')}
-      </div>`).join('');
+    $('#review').innerHTML = reviewList().map(([id, ask, how]) =>
+      `<label class="tick"><input type="checkbox" data-review="${id}" ${S.review.includes(id) ? 'checked' : ''}><span><b>${esc(ask)}</b><small>${esc(how)}</small></span></label>`).join('');
     renderReviewCount();
   }
 
@@ -1266,6 +1402,8 @@
     renderDesc();
     renderMode();
     renderPrompt();
+    renderSteps();
+    renderUndo();
     renderPick();
     renderReview();
     renderFix();
