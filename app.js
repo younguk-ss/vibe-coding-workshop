@@ -153,22 +153,22 @@
       nav.scrollLeft = a.offsetLeft - nav.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2;
     });
 
-    /* 이전·다음: 버튼 이름에 가는 곳을 적는다. 02 고르기 화면에는 '다음'이 없습니다(카드를 골라서 넘어감) */
+    /* 이전·다음: 버튼 이름에 가는 곳을 적는다. 다음 화면으로 가는 버튼은 어디서나 초록 .go, 돌아가는 버튼은 .back 을 쓴다(styles.css). 02 고르기 화면에는 '다음'이 없습니다(카드를 골라서 넘어감) */
     const at = SCREENS.findIndex(s => s.id === id);
     const link = (cls, href, text) => `<a class="${cls}" href="${href}">${text}</a>`;
     let prev = '';
     let next = '';
     if (id === '2' && sub) {
-      prev = link('prev', '#2', '← 만들 것 고르기');
-      next = link('next', '#3', `${goLabel(SCREENS[at + 1])} →`);
+      prev = link('prev back', '#2', '← 만들 것 고르기');
+      next = link('next go', '#3', `${goLabel(SCREENS[at + 1])} →`);
     } else {
       if (at > 0) {
         const p = SCREENS[at - 1];
-        prev = link('prev', p.id === '2' ? builderHash() : `#${p.id}`, `← ${goLabel(p)}`);
+        prev = link('prev back', p.id === '2' ? builderHash() : `#${p.id}`, `← ${goLabel(p)}`);
       }
-      if (id !== '2' && at < SCREENS.length - 1) next = link('next', `#${SCREENS[at + 1].id}`, `${goLabel(SCREENS[at + 1])} →`);
+      if (id !== '2' && at < SCREENS.length - 1) next = link('next go', `#${SCREENS[at + 1].id}`, `${goLabel(SCREENS[at + 1])} →`);
       /* 01에서는 첫 경험을 건너뛰는 길도 함께 보여 준다 */
-      if (id === '1') next = link('skip', '#2', '해 본 적이 있다면 02 프롬프트로 →') + next;
+      if (id === '1') next = link('skip back', '#2', '해 본 적이 있다면 02 프롬프트로 →') + next;
     }
     $('#pager').innerHTML = prev + next;
 
@@ -243,9 +243,9 @@
       return `<button type="button" data-step-go="${i}"${i === at ? ' aria-current="step"' : ''}><b>${i + 1}</b><span>${esc(st.name)}</span>${state}</button>`;
     }).join('');
     $('#stepNav').innerHTML =
-      (at > 0 ? `<button type="button" class="btn ghost" data-step-go="${at - 1}">← ${esc(list[at - 1].name)}</button>` : '') +
+      (at > 0 ? `<button type="button" class="back" data-step-go="${at - 1}">← ${esc(list[at - 1].name)}</button>` : '') +
       (at < list.length - 1
-        ? `<button type="button" class="btn primary" data-step-go="${at + 1}">다음: ${esc(list[at + 1].name)} →</button>`
+        ? `<button type="button" class="go in" data-step-go="${at + 1}">다음: ${esc(list[at + 1].name)} →</button>`
         : '<p>마지막 단계입니다. 다 썼으면 <b>프롬프트 복사</b>를 누르세요.</p>');
   }
 
@@ -797,8 +797,11 @@
   function grow(el) {
     if (window.CSS && CSS.supports && CSS.supports('field-sizing', 'content')) return;
     if (el.classList.contains('code')) return;
+    /* 02 화면에서는 남는 높이만큼 칸이 늘어나 있으므로, 잠시 풀고 글 길이만 잰다 */
+    el.style.flex = 'none';
     el.style.height = 'auto';
     el.style.height = el.scrollHeight + 2 + 'px';
+    el.style.flex = '';
   }
 
   /* ───────── 프롬프트 조립 ───────── */
@@ -1383,8 +1386,8 @@
         ${st.copy ? `<div class="req"><p id="dcopy">${esc(st.copy)}</p><button type="button" class="btn small" data-copy-from="#dcopy">복사</button></div>` : ''}
         ${st.mobile ? `<div class="mfix" id="mfix">${mobileFixHtml()}</div>${redeployHtml()}` : ''}
         <div class="dnav">
-          ${i > 0 ? `<button type="button" class="btn ghost" data-dstep="${i - 1}" data-move>← ${stepLabel(i - 1)}</button>` : ''}
-          ${i < D.DEPLOY.length - 1 ? `<button type="button" class="btn" data-dstep="${i + 1}" data-move>${stepLabel(i + 1)} →</button>` : `<a class="btn" href="#5">${goLabel(SCREENS[SCREENS.length - 1])} →</a>`}
+          ${i > 0 ? `<button type="button" class="back" data-dstep="${i - 1}" data-move>← ${stepLabel(i - 1)}</button>` : ''}
+          ${i < D.DEPLOY.length - 1 ? `<button type="button" class="go in" data-dstep="${i + 1}" data-move>${stepLabel(i + 1)} →</button>` : ''}
         </div>
       </div>`;
     if (moveFocus) panel.focus({ preventScroll: true });

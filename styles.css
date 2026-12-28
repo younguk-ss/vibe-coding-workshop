@@ -15,6 +15,7 @@
   --green: #0F9A34;
   --green-bright: #34E05B;
   --green-soft: #D9F6DF;
+  --go: #0B872C;
   --red: #D92D20;
   --red-soft: #FCE7E4;
   --r: 20px;
@@ -212,6 +213,22 @@ mark { background: linear-gradient(transparent 56%, var(--green-bright) 56%, var
 .btn.primary.done { background: var(--green); border-color: var(--green); }
 .btn.ghost { border-color: var(--line2); }
 .btn.small { padding: 7px 14px; font-size: 14px; border-radius: 10px; }
+
+/* ── 다음으로 가는 버튼 ──
+   .go = 다음 화면으로 (02 프롬프트로 · 03 제작으로 · 04 배포로 …). 어느 화면에서나 크기와 색이 같다
+   .go.in = 같은 모양의 검정. 화면 안에서 다음 단계로 넘긴다
+   .back = 돌아가기, 건너뛰기 */
+.go, .back {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 60px; padding: 10px 28px;
+  border: 1.5px solid transparent; border-radius: 16px; font-weight: 800; line-height: 1.25; letter-spacing: -.02em; text-align: center; text-decoration: none;
+}
+.go { background: var(--go); color: #fff; font-size: 20px; box-shadow: 0 8px 20px rgba(11, 135, 44, .26); }
+.go:hover { background: var(--ink); box-shadow: none; }
+.go.in { background: var(--ink); box-shadow: none; }
+.go.in:hover { background: #2F2D2A; }
+.back { padding: 10px 22px; border-color: var(--line2); background: var(--card); color: var(--ink2); font-size: 17px; font-weight: 700; }
+.back:hover { border-color: var(--ink); color: var(--ink); }
+
 .text-btn { border: 0; background: none; color: var(--muted); font-weight: 650; font-size: 15px; text-decoration: underline; text-underline-offset: 4px; padding: 6px 8px; }
 .text-btn:hover { color: var(--ink); }
 
@@ -242,11 +259,7 @@ mark { background: linear-gradient(transparent 56%, var(--green-bright) 56%, var
 .pick-flow li + li::before { content: "→"; margin: 0 9px; color: var(--green); }
 .pick > .pick-ex { margin: 14px 0 28px; font-size: 14.5px; color: var(--muted); }
 .pick-ex b { display: inline-block; margin-right: 8px; padding: 0 8px; border-radius: 6px; background: var(--bg); color: var(--ink2); font-size: 12.5px; }
-.pick-go {
-  align-self: flex-start; margin-top: auto;
-  background: var(--ink); color: #fff; border-radius: 999px; padding: 12px 22px; font-weight: 800; font-size: 16px;
-}
-.pick:hover .pick-go { background: #2A2927; }
+.pick-go { align-self: flex-start; margin-top: auto; }
 .picks + .note { margin-top: 18px; }
 
 .seg a { border-radius: 999px; padding: 8px 18px; font-weight: 700; font-size: 15px; color: var(--muted); text-decoration: none; }
@@ -257,7 +270,7 @@ mark { background: linear-gradient(transparent 56%, var(--green-bright) 56%, var
 
 /* ── 02 프롬프트 ── */
 /* 넓은 화면을 끝까지 쓴다. 아주 큰 모니터에서는 줄이 너무 길어지지 않게 2000px에서 멈춘다 */
-body.wide main { max-width: 2000px; padding-top: 16px; padding-bottom: 16px; }
+body.wide main { max-width: 2000px; padding-top: 16px; padding-bottom: 12px; }
 body.wide .pager { display: none; }
 
 /* 머리: 갈래 · 제목 | 예시로 시작하기 */
@@ -268,7 +281,10 @@ body.wide .pager { display: none; }
 .build-start label { font-size: 15px; font-weight: 750; }
 .build-start select { width: clamp(270px, 26vw, 400px); max-width: 100%; padding: 9px 12px; background: var(--card); font-size: 15.5px; font-weight: 650; }
 
-.builder { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(380px, 1fr); gap: 20px; align-items: start; }
+.builder {
+  /* 화면을 움직이지 않아도 맨 아래 버튼까지 보이는 높이: 위쪽 메뉴와 머리(약 135px)를 뺀다 */
+  --build-h: max(440px, calc(100vh - 148px));
+  display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(380px, 1fr); gap: 20px; align-items: start; }
 /* container: 화면이 아니라 입력 칸의 너비에 맞춰 두 줄로 나눈다. z-index: 작성 가이드가 오른쪽 프롬프트 위로 뜨게 한다 */
 .form { container-type: inline-size; position: relative; z-index: 2; }
 
@@ -289,7 +305,7 @@ body.wide .pager { display: none; }
 .stepper [aria-current="step"] .ok { color: var(--green-bright); }
 /* 단계가 길어도 '다음' 버튼은 늘 화면 아래에 보인다 */
 .step-nav { position: sticky; bottom: 0; z-index: 1; display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; padding: 8px 0 12px; background: var(--bg); }
-.step-nav .primary { margin-left: auto; }
+.step-nav .go { margin-left: auto; }
 .step-nav p { margin-left: auto; font-size: 15px; color: var(--ink2); }
 
 /* 입력 칸이 넓으면 두 줄로 나란히 */
@@ -338,7 +354,9 @@ input[type="text"]:focus, textarea:focus { outline: none; border-color: var(--in
 .tick { display: flex; gap: 10px; align-items: center; font-size: 15.5px; font-weight: 600; cursor: pointer; }
 .tick input { width: 20px; height: 20px; accent-color: var(--ink); flex: none; }
 
-.types { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 8px; margin-bottom: 16px; }
+.types { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px; margin-bottom: 16px; }
+/* 카드 12장이 4칸 3줄로 꼭 맞게 */
+@container (min-width: 720px) { .types { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .type {
   text-align: left; border: 1.5px solid var(--line2); background: var(--card); border-radius: 16px;
   padding: 13px 15px 12px; display: grid; gap: 4px; align-content: start; min-height: 86px;
@@ -442,8 +460,8 @@ input[type="text"]:focus, textarea:focus { outline: none; border-color: var(--in
 }
 #extra { min-height: 5.4em; }
 
-/* 높이: 화면을 움직이지 않아도 맨 아래 '프롬프트 복사'가 보이게 위쪽 메뉴와 머리(약 150px)를 뺀다 */
-.out { position: sticky; top: 72px; height: calc(100vh - 156px); min-height: 440px; display: flex; flex-direction: column; gap: 10px; }
+/* 왼쪽이 길어 화면을 내려도, 아래 버튼이 왼쪽 '다음' 버튼과 나란히 제자리에 있게 한다 */
+.out { position: sticky; top: max(72px, calc(100vh - var(--build-h) - 13px)); height: var(--build-h); display: flex; flex-direction: column; gap: 10px; }
 .mode-box { position: relative; }
 .mode-q { margin-bottom: 7px; font-size: 15px; font-weight: 750; }
 .mode-note { margin: 5px 2px 0; font-size: 13.5px; color: var(--muted); }
@@ -457,10 +475,8 @@ input[type="text"]:focus, textarea:focus { outline: none; border-color: var(--in
 .agent-info .tip-title { color: #fff; }
 .agent-info p + p { margin-top: 9px; }
 .agent-info b { color: #fff; font-weight: 750; }
-.agent-info .agent-like { padding: 10px 13px; border-radius: 11px; background: #1E1D1B; }
-.agent-info .agent-like b { color: var(--green-bright); }
-.agent-info dl { margin: 12px 0 14px; display: grid; gap: 4px; font-size: 14.5px; }
-.agent-info dl div { display: grid; grid-template-columns: 72px 1fr; gap: 10px; }
+.agent-info dl { margin: 12px 0 14px; padding: 12px 14px; border-radius: 11px; background: #1E1D1B; display: grid; gap: 7px; font-size: 14.5px; }
+.agent-info dl div { display: grid; grid-template-columns: 92px 1fr; gap: 10px; }
 .agent-info dt { font-weight: 750; color: var(--green-bright); }
 .agent-info .btn { border-color: var(--green-bright); background: var(--green-bright); color: var(--ink); }
 .meter { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px 16px; }
@@ -489,7 +505,9 @@ input[type="text"]:focus, textarea:focus { outline: none; border-color: var(--in
 .vague { display: grid; gap: 4px; font-size: 14px; }
 .vague li { background: #FFF6D6; border: 1px solid #EBD88F; border-radius: 10px; padding: 6px 12px; }
 .vague b { font-weight: 800; }
-.out-actions { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.out-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.out-actions .btn { min-height: 60px; border-radius: 16px; font-size: 18px; font-weight: 800; }
+.out-actions .go { padding: 10px 12px; }
 
 /* ── 03 제작 ── */
 .rows { display: grid; gap: 14px; }
@@ -564,15 +582,12 @@ input[type="text"]:focus, textarea:focus { outline: none; border-color: var(--in
 /* ── 낱말 풀이 · '건너뛰어도 됨' 표시 ── */
 .gloss { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 6px 24px; font-size: 14.5px; color: var(--ink2); }
 .gloss b { margin-right: 8px; font-weight: 800; color: var(--ink); }
-/* 1.5를 건너뛰는 버튼: 이미 해 본 사람이 첫 화면에서 바로 찾게 초록으로 채운다 */
+/* 1.5를 건너뛰는 버튼: 이미 해 본 사람이 첫 화면에서 바로 찾게 위쪽에 둔다 */
 .head-skip { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; text-align: right; color: var(--muted); font-size: 15px; line-height: 1.6; }
 .head-skip p { margin: 0; }
 .head-skip b { color: var(--ink); }
-.btn.skip-btn { padding: 15px 24px; background: var(--green); border-color: var(--green); color: #fff; font-size: 18px; font-weight: 800; text-decoration: none; white-space: nowrap; }
-.btn.skip-btn:hover { background: var(--ink); border-color: var(--ink); }
 @media (max-width: 760px) {
   .head-skip { align-items: stretch; width: 100%; text-align: left; }
-  .btn.skip-btn { justify-content: center; text-align: center; }
 }
 .opt-tag { display: inline-block; margin-left: 6px; padding: 1px 10px; border-radius: 999px; background: var(--green-soft); color: var(--green); font-size: 12.5px; font-weight: 800; }
 .head-note a, .note a { color: var(--ink); font-weight: 750; text-underline-offset: 4px; }
@@ -655,16 +670,10 @@ input[type="text"]:focus, textarea:focus { outline: none; border-color: var(--in
 .how .note { margin: 14px 16px; }
 
 /* ── 이전·다음 ── */
-.pager { margin-top: clamp(36px, 5vw, 64px); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
-.pager .skip { margin-left: auto; padding: 14px 10px; color: var(--muted); font-size: 15.5px; font-weight: 650; text-decoration: underline; text-underline-offset: 4px; }
-.pager .skip:hover { color: var(--ink); }
+.pager { margin-top: clamp(28px, 3vw, 40px); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.pager .skip { margin-left: auto; }
+.pager .next { margin-left: auto; }
 .pager .skip + .next { margin-left: 0; }
-.pager a { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 750; border-radius: 999px; padding: 14px 24px; font-size: 17px; }
-.pager .prev { color: var(--muted); }
-.pager .prev:hover { color: var(--ink); }
-.pager .next { margin-left: auto; background: var(--ink); color: #fff; }
-.pager .next:hover { background: #2A2927; }
-.pager small { font-family: var(--mono); font-size: 12px; opacity: .7; font-weight: 500; }
 
 .toast {
   position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
@@ -675,6 +684,33 @@ input[type="text"]:focus, textarea:focus { outline: none; border-color: var(--in
 /* 만들기 화면에서는 아래쪽 '다음' 버튼을 가리지 않게 위에 띄운다 */
 body.wide .toast { bottom: auto; top: 66px; }
 .toast::before { content: "✓ "; color: var(--green-bright); }
+
+/* ── 02 만들기: 아래에 빈 공간이 남지 않게 채우기 ──
+   왼쪽 칸을 오른쪽 프롬프트와 같은 높이로 맞추고, 남는 높이는 그 단계의 카드·입력 칸이 나눠 갖는다 */
+@media (min-width: 1021px) {
+  .form { display: flex; flex-direction: column; min-height: var(--build-h); }
+  .step { flex: 1 1 auto; display: flex; flex-direction: column; }
+  .step-nav { margin-bottom: -12px; }   /* 오른쪽 버튼과 아래 끝을 맞춘다 */
+  .step > .cols { flex: 3 1 auto; }
+  .col, .io { display: flex; flex-direction: column; }
+  .step .f:has(> textarea) { flex: 1 1 auto; display: flex; flex-direction: column; }
+  .step .f > textarea { flex: 1 0 auto; }
+  .types { flex: 1 1 auto; grid-auto-rows: minmax(86px, 1fr); max-height: 640px; }
+  .type { align-content: center; }
+  .styles { flex: 1 1 auto; grid-auto-rows: 1fr; max-height: 520px; }
+  .style { grid-template-rows: 1fr auto; }
+  .pvw { height: auto; min-height: 66px; }
+}
+/* 세로로 여유가 있는 화면에서는 카드 글자와 그림도 함께 키운다 */
+@media (min-width: 1021px) and (min-height: 860px) {
+  .type { padding: 14px 18px; gap: 6px; }
+  .type b { font-size: 18.5px; }
+  .type small { font-size: 15px; }
+  .style b { font-size: 16.5px; }
+  .pvw { padding: 14px 16px; gap: 9px; }
+  .pvw i { height: 10px; border-radius: 5px; }
+  .pvw i:nth-child(1) { height: 13px; }
+}
 
 /* ── 좁은 화면 ── */
 @media (max-width: 1020px) {
@@ -706,7 +742,13 @@ body.wide .toast { bottom: auto; top: 66px; }
   .stepper button { flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 7px 4px; font-size: 13.5px; text-align: center; }
   .stepper b { display: none; }
   .stepper small { margin: 0; font-size: 12px; }
-  .step-nav .btn { flex: 1 1 auto; }
+  /* 휴대전화에서는 다음으로 가는 버튼이 한 줄을 다 쓴다 */
+  .step-nav > *, .pager .next, .pager .skip, .head-skip .go, .pick-go { flex: 1 1 auto; margin-left: 0; }
+  .step-nav .back { flex: 0 1 auto; }
+  .go { padding: 10px 18px; }
+  .pager .next { order: -1; flex-basis: 100%; }
+  .pager .prev, .pager .skip { flex: 1 1 100%; }
+  .pick-go { align-self: stretch; flex: none; }
   .taste-edits li { grid-template-columns: 1fr; }
   .how ol li { grid-template-columns: 24px 1fr; }
 }

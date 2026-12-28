@@ -183,7 +183,7 @@
     </div>
     <div class="head-skip">
       <p>준비된 프롬프트로 딱 한 번, 맛만 봅니다.<br><b>해 본 적이 있다면</b></p>
-      <a class="btn skip-btn" href="#2">건너뛰고 02 프롬프트로 →</a>
+      <a class="go" href="#2">건너뛰고 02 프롬프트로 →</a>
     </div>
   </header>
 
@@ -236,9 +236,6 @@
         <h3>방금 한 일이 바이브코딩입니다</h3>
         <p class="chain taste-chain"><span>말로 설명</span><span>AI가 제작</span><span>직접 눌러 보기</span><span>말로 수정</span></p>
         <p class="taste-next">이제 같은 방법으로 내 수업에 쓸 앱을 만듭니다. 달라지는 것은 하나입니다. 프롬프트를 <b>성취기준에서 출발해 직접</b> 씁니다.</p>
-        <div class="btns">
-          <a class="btn primary" href="#2">02 프롬프트로 →</a>
-        </div>
         <p class="note">시간이 넉넉한 연수라면, 방금 만든 앱을 <a href="#3">03 제작</a> → <a href="#4">04 배포</a>까지 이어서 링크로 만들어 볼 수 있습니다. 로그인과 접속 문제로 오래 걸릴 수 있어, 시간이 짧은 연수에서는 건너뜁니다.</p>
       </div>
     </li>
@@ -263,7 +260,7 @@
       <p>학생이 수업에서 쓰는 앱. 성취기준과 학습 목표에서 출발합니다.</p>
       <ol class="pick-flow" aria-label="작성 순서"><li>배울 내용</li><li>앱 형태</li><li>분위기</li><li>앱 설명</li></ol>
       <p class="pick-ex"><b>예</b>카드 분류 · 퀴즈 · 시뮬레이션 · 지도 탐구 · 3D 웹게임</p>
-      <span class="pick-go">시작하기 →</span>
+      <span class="go pick-go">시작하기 →</span>
     </a>
     <a class="pick" href="#2/work" data-pick="work">
       <span class="pick-tag" aria-hidden="true">B</span>
@@ -272,7 +269,7 @@
       <p>업무 도구, 개인 프로젝트, 무엇이든. 형태·분위기·설명만으로 자유롭게 만듭니다.</p>
       <ol class="pick-flow" aria-label="작성 순서"><li>앱 형태</li><li>분위기</li><li>자료와 앱 설명</li></ol>
       <p class="pick-ex"><b>예</b>대시보드 · 칸반 보드 · 캘린더 · 엑셀 정리 · 발표 슬라이드</p>
-      <span class="pick-go">시작하기 →</span>
+      <span class="go pick-go">시작하기 →</span>
     </a>
   </div>
   <p class="note">03 제작 · 04 배포 과정은 두 가지 모두 같습니다.</p>
@@ -477,11 +474,9 @@
         <div class="agent-info" id="agentInfo" role="region" aria-labelledby="agentTitle" hidden>
           <p class="tip-title" id="agentTitle">코딩 에이전트는 ‘직접 만들어 주는 AI’입니다</p>
           <p>채팅 AI는 코드를 글로 보여 주고, 저장하고 여는 일은 내가 합니다. 코딩 에이전트는 내 컴퓨터에서 <b>파일을 만들고, 실행해 보고, 고치는 일까지</b> 대신합니다.</p>
-          <p class="agent-like">요리에 빗대면, 채팅 AI는 <b>요리법을 적어 주는 사람</b>이고 코딩 에이전트는 <b>부엌에 들어와 직접 요리하는 사람</b>입니다.</p>
           <dl>
-            <div><dt>이럴 때</dt><dd>화면이 여러 개이거나, 두고두고 고쳐 쓸 앱</dd></div>
-            <div><dt>준비</dt><dd>프로그램 설치와 로그인 (유료 요금제가 필요할 수 있음)</dd></div>
-            <div><dt>대표 도구</dt><dd>Claude Code, Codex</dd></div>
+            <div><dt>채팅 AI</dt><dd>웹이나 JneGPT 등에서 챗GPT, 클로드를 쓸 때</dd></div>
+            <div><dt>코딩 에이전트</dt><dd>클로드 앱, 챗GPT 앱을 깔고 클로드 코드, 코덱스(챗GPT의 코딩 에이전트)로 만들 때</dd></div>
           </dl>
           <button type="button" class="btn small" id="agentClose">알겠습니다</button>
         </div>
@@ -491,7 +486,7 @@
       <ul class="vague" id="vague" aria-label="모호한 말"></ul>
       <div class="out-actions">
         <button type="button" class="btn primary" data-copy-prompt>프롬프트 복사</button>
-        <a class="btn ghost" href="#3">03 제작으로 →</a>
+        <a class="go" href="#3">03 제작으로 →</a>
       </div>
     </aside>
   </div>
