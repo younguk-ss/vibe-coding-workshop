@@ -429,7 +429,7 @@
 
   /* ───────── 02: 성취기준 찾기 ─────────
      교과 → 과목 → 성취기준 순서로 고르거나, 낱말·코드로 찾는다. 자료(standards.js)는 이 화면에 처음 올 때 불러온다.
-     자료 형식: { source, subjects: [{ g: 교과, s: 과목, lv: 학교급·학년, items: [[코드, 문장], …] }] } */
+     자료 형식: { source, subjects: [{ g: 교과, k: 과목 구분(전문 교과만), s: 과목, lv: 학교급·학년, items: [[코드, 문장], …] }] } */
   let STD = null;
   let stdAsked = false;
   /* 지금 고른 교과·과목(목록에서의 순번)·검색어, 한 번에 보여 줄 개수 */
@@ -460,8 +460,15 @@
     const opt = (v, text, cur) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(text)}</option>`;
     $('#stdGroup').innerHTML = opt('', '전체 교과', stdUi.group) + groups.map(g => opt(g, (D.GROUPS.find(x => x.name === g) || {}).label || g, stdUi.group)).join('');
     const sSel = $('#stdSubject');
+    /* 과목 구분(k)이 있으면 그 이름으로 묶는다: 전문 공통 · 전공 일반 · 전공 실무 */
+    const inGroup = subs.map((s, i) => ({ s, i })).filter(x => stdUi.group && x.s.g === stdUi.group);
+    const kinds = Array.from(new Set(inGroup.map(x => x.s.k || '')));
     sSel.innerHTML = opt('', stdUi.group ? '전체 과목' : '교과를 먼저 고르세요', stdUi.subject) +
-      subs.map((s, i) => (stdUi.group && s.g === stdUi.group ? opt(String(i), `${s.s} · ${s.lv}`, stdUi.subject) : '')).join('');
+      kinds.map(k => {
+        const rows = inGroup.filter(x => (x.s.k || '') === k)
+          .map(x => opt(String(x.i), k ? x.s.s : `${x.s.s} · ${x.s.lv}`, stdUi.subject)).join('');
+        return k ? `<optgroup label="${esc(k)}">${rows}</optgroup>` : rows;
+      }).join('');
     sSel.disabled = !stdUi.group;
     $('#stdQ').value = stdUi.q;
     renderStdList();
@@ -481,7 +488,8 @@
       if (stdUi.group && sub.g !== stdUi.group) return;
       if (stdUi.subject && String(si) !== stdUi.subject) return;
       sub.items.forEach(([code, text], k) => {
-        const hay = `${code} ${text} ${sub.s}`.toLowerCase();
+        /* 붙여 쓴 과목 이름·코드(상업경제, 상경01-01)로도 찾을 수 있게 띄어쓰기를 뺀 꼴을 함께 넣는다 */
+        const hay = `${code} ${text} ${sub.s} ${code.replace(/ /g, '')} ${sub.s.replace(/ /g, '')}`.toLowerCase();
         if (terms.every(t => hay.includes(t))) rows.push({ sub, key: `${si}:${k}`, code, text });
       });
     });
@@ -492,7 +500,7 @@
     const shown = rows.slice(0, stdUi.limit);
     list.innerHTML = shown.map(r =>
       `<li><button type="button" class="std-item" data-std="${r.key}" ${pressed(S.standard.includes(`[${r.code}]`))}>` +
-      `<b>[${esc(r.code)}]</b><span>${esc(r.text)}</span><small>${esc(r.sub.s)} · ${esc(r.sub.lv)}</small></button></li>`).join('') +
+      `<b>[${esc(r.code)}]</b><span>${esc(r.text)}</span><small>${esc(r.sub.s)} · ${esc(r.sub.lv)}${r.sub.k ? ' ' + esc(r.sub.k) : ''}</small></button></li>`).join('') +
       (rows.length > shown.length
         ? `<li class="std-more"><button type="button" class="text-btn" data-std-more>더 보기 (${rows.length - shown.length}개 남음)</button></li>` : '');
   }
