@@ -641,7 +641,7 @@ window.DATA = (() => {
      START = 모든 수업 예시의 1페이지 설명 */
   const START = "1페이지 시작: 학습 목표와 활동 순서를 보여 주고, '시작' 버튼을 누르면 다음 페이지로 넘어갑니다.";
   const lesson = o => Object.assign({
-    attach: true, devices: ['laptop', 'phone'], time: '20',
+    attach: false, devices: ['laptop', 'phone'], time: '20',
     customType: '', addons: [], style: 'minimal', accent: 'navy', styleNote: '', customStyle: '',
   }, o, { desc: o.desc.join('\n') });
 
@@ -1191,7 +1191,7 @@ window.DATA = (() => {
     work: { appName: '우리 학년 업무 보드', extra: '예) 엑셀 첫 줄은 제목 줄입니다. 분류별 색은 행사=주황, 서류=파랑으로 해 주세요.' },
   };
 
-  /* 03 제작: 수정 요청 예시 (갈래별) */
+  /* 03 제작 · 05 수정&재배포: 수정 요청 예시 (갈래별) */
   const FIX_EX = {
     lesson: {
       where: '분류하기 화면의 주식 카드',
@@ -1221,37 +1221,174 @@ window.DATA = (() => {
     ['k4', '처음 쓰는 사람도 쉽게 쓸 수 있는가?', '글자와 버튼이 잘 보이고, 무엇부터 할지 바로 알 수 있는지 봅니다.'],
   ];
 
-  /* 04 배포: Vercel Drop. 사진은 강의안(캔바)에서 가져온 것입니다. */
-  const DEPLOY = [
-    { title: 'Vercel 로그인', sub: '처음 한 번',
-      img: 'img/vercel-1-login.png', w: 1000, h: 820,
-      alt: 'vercel.com/login 화면. 구글 계정으로 로그인하는 버튼과 Sign Up 버튼이 표시되어 있다.',
-      points: ['구글 계정으로 로그인 (추천)', '계정이 없으면 Sign Up(가입) → Hobby(개인용 무료 요금제)'],
-      link: ['vercel.com/login', 'https://vercel.com/login'] },
-    { title: '끌어다 놓기', sub: 'vercel.com/drop',
-      img: 'img/vercel-2-drop.png', w: 1640, h: 962,
-      alt: 'vercel.com/drop 화면. 가운데 상자에 파일을 끌어다 놓는다.',
-      points: ['index.html(또는 폴더·zip)을 화면에 끌어다 놓기', '끌기가 어려우면 눌러서 파일 선택'],
-      link: ['vercel.com/drop', 'https://vercel.com/drop'] },
-    { title: '이름 정하고 Deploy', sub: 'Deploy = 배포하기 · 몇 초면 완료',
-      img: 'img/vercel-3-deploy.png', w: 1840, h: 861,
-      alt: 'New Project 화면. 올린 파일, 계정, 프로젝트 이름, Deploy 버튼이 표시되어 있다.',
-      points: ['올린 파일 확인', '프로젝트 이름이 곧 주소', 'Deploy(배포하기) 누르기'] },
-    { title: '링크 공유', sub: '배포 완료',
-      img: 'img/vercel-4-live.png', w: 1000, h: 820,
-      alt: 'Your Project Is Live 화면. 공개 주소, Claim Project 버튼, 남은 시간(Expires in 58m 47s)이 표시되어 있다.',
-      points: ['공개 주소를 복사해 학생에게 링크·QR로 공유',
-        '계정 없이 올렸다면 임시 배포입니다. 화면에 남은 시간(Expires in …)이 표시되고, 그 안에 Claim Project(내 계정으로 가져오기)를 눌러 무료 가입해야 유지됩니다',
-        '남은 시간은 Vercel이 정합니다(이 화면을 찍을 때는 1시간). 시간이 지나면 사이트가 사라지고 되살릴 수 없습니다',
-        '로그인하고 올렸다면 내 프로젝트로 계속 유지'] },
-    { title: '학생 기기에서 다시 테스트', sub: '수정 → 재배포',
-      img: 'img/vercel-5-phone.png', w: 510, h: 874, tall: true,
-      alt: '휴대전화 화면. 한글 단어가 줄 중간에서 끊겨 보인다.',
-      points: ['PC에서 멀쩡해도 작은 화면에서는 다르게 보입니다', '보이는 문제를 골라, 수정 요청을 복사해 AI에 보냅니다'],
-      mobile: true },
+  /* 04 배포 · 05 수정&재배포: 올릴 곳 두 가지.
+     2026-12-30에 두 회사의 공식 문서와 공개 화면에서 확인한 내용만 적었습니다. 화면이 바뀌면 이 부분만 고치면 됩니다.
+       네티파이: docs.netlify.com 의 netlify-drop-quickstart · project-visibility · create-deploys · how-credits-work, app.netlify.com/drop
+       버셀: vercel.com/docs 의 drop · deployment-protection · deployments/generated-urls · plans/hobby · limits
+     img = 실제 화면 사진, sketch = 로그인한 뒤의 화면이라 찍지 못해 그린 설명용 그림(app.js의 SKETCH).
+     사진을 구하면 sketch 대신 img·w·h·alt를 적으면 됩니다.
+     facts = 비교 카드, steps = 처음 올리기(마지막 '학생처럼 열어 보기'는 app.js가 붙입니다),
+     trouble = 학생이 못 열 때 [보이는 화면, 고치는 방법], again = 05 수정&재배포 */
+  const HOSTS = [
+    { id: 'netlify', name: '네티파이', en: 'Netlify', tag: '입문자용', best: '처음이면 여기',
+      line: '끌어다 놓으면 끝. 가장 쉽습니다.',
+      facts: [['난이도', '쉬움'], ['무료로 올리기', '한 달에 20번쯤'], ['한도를 넘으면', '다음 이용 주기까지 내 앱이 모두 멈춤']],
+      steps: [
+        { title: '가입하고 로그인하기', sub: '처음 한 번만',
+          img: 'img/netlify-1-signup.png', w: 1540, h: 1036,
+          alt: '네티파이 가입 화면. Continue with Google 단추와 Sign up with email 단추, 아래쪽 Log in 글자가 표시되어 있다.',
+          points: ['<b>Continue with Google</b>을 눌러 구글 계정으로 가입합니다.', '이미 가입했다면 아래쪽 <b>Log in</b>을 누릅니다.'],
+          link: ['네티파이 가입 화면 열기', 'https://app.netlify.com/signup'],
+          warn: '로그인부터 하세요. 로그인하지 않고 올리면 앱에 임시 비밀번호가 걸려 학생이 열 수 없습니다.' },
+        { title: '‘내앱’ 폴더 끌어다 놓기', sub: '새 앱을 처음 올릴 때만',
+          img: 'img/netlify-2-drop.png', w: 1540, h: 1036,
+          alt: '네티파이 드롭 화면. 점선 상자에 폴더를 끌어다 놓거나, Upload your project 단추를 눌러 A folder를 고른다.',
+          points: ['<b>내앱</b> 폴더를 점선 상자 안으로 끌어다 놓습니다.', '끌기가 어려우면 <b>Upload your project → A folder</b>(폴더)를 눌러 고릅니다.'],
+          link: ['네티파이 올리기 화면 열기', 'https://app.netlify.com/drop'] },
+        { title: '누구나 볼 수 있게 공개하기', sub: '이걸 빠뜨리면 학생이 못 엽니다',
+          img: 'img/netlify-3-public.png', w: 1540, h: 1193,
+          alt: '네티파이에 앱을 올린 뒤의 화면. Make public 단추, Rename 단추, Copy link 단추가 표시되어 있다.',
+          points: ['<b>Make public</b>(공개하기)을 누릅니다. 새 앱은 나만 볼 수 있게 시작합니다.', '주소를 짧게 바꾸고 싶으면 <b>Rename</b>을 누릅니다. <small>학생에게 링크를 주기 전에 바꾸세요. 이름을 바꾸면 주소도 바뀝니다</small>', '<b>Copy link</b>를 눌러 학생에게 줄 링크를 복사합니다. <small>.netlify.app으로 끝나는 주소입니다</small>'],
+          more: ['단추가 안 보이면', '내 프로젝트 위쪽의 <b>Manage → Your app → Who can see it</b>에서 <b>Public</b>(누구나)인지 봅니다. Manage가 없고 Deploys 메뉴가 보이는 예전 화면이라면 <b>Project configuration → General → Visitor access → Project visibility</b>에서 <b>Public</b>을 고르고 <b>Save</b>를 누릅니다.'] },
+      ],
+      trouble: [
+        ['접근 권한이 없다는 안내가 나온다', '앱이 아직 비공개입니다. ③으로 돌아가 <b>Make public</b>을 누릅니다.'],
+        ['비밀번호를 묻는다', '로그인하지 않고 올린 앱입니다. 로그인해서 내 프로젝트로 가져오거나, ①부터 다시 합니다.'],
+        ['404 화면이 나온다', '폴더 안의 파일 이름이 정확히 <b>index.html</b>인지 확인하고 다시 올립니다.'],
+        ['Site not available이 나온다', '이번 달 무료 한도를 다 썼습니다. 다음 이용 주기가 되면 다시 열립니다.'],
+      ],
+      again: {
+        head: ['앱을 고쳐도, 링크는 그대로', '학생에게 링크를 다시 보낼 필요가 없습니다. 고칠 때마다 이 순서를 되풀이하세요.'],
+        keep: '새로 올리는 화면(/drop)이 아니라, <mark>이미 만든 내 프로젝트</mark>를 열고 거기에 올립니다. 새로 올리면 다른 주소가 생깁니다.',
+        title: '내 프로젝트에 폴더째 올리기',
+        img: 'img/netlify-4-again.png', w: 1540, h: 928,
+        alt: '네티파이에서 내 프로젝트를 연 화면. AI에게 말하는 글 칸이 아니라, 그 아래 Drop files to deploy 칸에 내앱 폴더를 놓는다.',
+        link: ['네티파이 내 프로젝트 열기', 'https://app.netlify.com/'],
+        points: ['로그인한 뒤 화면을 아래로 내려, <b>Apps</b> 목록에서 고칠 <b>내 프로젝트</b>를 누릅니다.',
+          '<b>Drop files to deploy</b> 칸에 <b>내앱</b> 폴더를 끌어다 놓습니다. <small>끌기가 어려우면 그 칸의 folder 글자를 눌러 고릅니다</small>',
+          '바꿔도 되는지 묻는 창이 나오면 확인합니다. 잠시 뒤 같은 주소에 새 앱이 나옵니다.'],
+        warn: '로그인하자마자 나오는 첫 화면에도 똑같은 칸이 있습니다. 거기에 놓으면 새 앱이 생기니, 꼭 내 프로젝트를 누른 다음에 놓으세요.',
+        more: ['화면이 다르고 Deploys 메뉴가 보인다면', '예전 화면입니다. <b>Deploys</b>를 누르고, 그 화면 <b>맨 아래 상자</b>에 <b>내앱</b> 폴더를 끌어다 놓습니다.'],
+        check: '처음에 나눠 준 링크를 휴대전화에서 열고 새로 고칩니다. 고친 내용이 보이면 끝입니다.',
+        note: '옛 화면이 보이면 잠시 기다렸다가 다시 새로 고칩니다. 그래도 그대로면 ④에서 다른 프로젝트에 올리지 않았는지 봅니다.' } },
+
+    { id: 'vercel', name: '버셀', en: 'Vercel', tag: '초보~중급자용', best: '',
+      line: '한두 단계 더 있지만, 계속 만들고 고칠 분에게 좋습니다.',
+      facts: [['난이도', '보통'], ['무료로 올리기', '하루에 100번'], ['한도를 넘으면', '넘긴 기능을 최대 30일 기다림']],
+      steps: [
+        { title: '가입하고 로그인하기', sub: '처음 한 번만',
+          img: 'img/vercel-1-login.png', w: 1000, h: 820,
+          alt: 'vercel.com/login 화면. 구글 계정으로 로그인하는 버튼과 Sign Up 버튼이 표시되어 있다.',
+          points: ['<b>Continue with Google</b>을 눌러 구글 계정으로 로그인합니다.', '계정이 없으면 <b>Sign Up</b>(가입) → <b>Hobby</b>(개인용 무료)를 고릅니다.'],
+          link: ['버셀 로그인 화면 열기', 'https://vercel.com/login'],
+          warn: '로그인부터 하세요. 로그인하지 않고 올리면 한 시간쯤 뒤 사라지는 임시 주소가 됩니다.' },
+        { title: '‘내앱’ 폴더 끌어다 놓기', sub: '새 앱을 처음 올릴 때만',
+          img: 'img/vercel-2-drop.png', w: 1640, h: 962,
+          alt: 'vercel.com/drop 화면. 가운데 상자에 파일을 끌어다 놓는다.',
+          points: ['<b>내앱</b> 폴더를 가운데 상자로 끌어다 놓습니다.', '끌기가 어려우면 <b>folder</b> 글자를 눌러 폴더를 고릅니다.'],
+          link: ['버셀 올리기 화면 열기', 'https://vercel.com/drop'] },
+        { title: '이름을 정하고 Deploy 누르기', sub: 'Deploy = 배포하기',
+          img: 'img/vercel-3-deploy.png', w: 1840, h: 861,
+          alt: 'New Project 화면. 올린 파일, 계정, 프로젝트 이름, Deploy 버튼이 표시되어 있다.',
+          points: ['<b>Project Name</b>에 영어 이름을 씁니다. 이 이름이 주소가 됩니다.', '<b>Deploy</b>를 누르고 기다립니다.'] },
+        { title: '학생에게 줄 짧은 주소 찾기', sub: '이걸 틀리면 학생이 못 엽니다',
+          sketch: 'vc-domain',
+          points: ['내 프로젝트에서 <b>Settings → Domains</b>를 누릅니다.', '<b>프로젝트이름.vercel.app</b>처럼 짧은 주소가 학생에게 줄 링크입니다.', '무작위 글자가 섞인 긴 주소는 학생에게 로그인 화면이 뜹니다.'] },
+      ],
+      trouble: [
+        ['Vercel 로그인 화면이 나온다', '긴 주소를 주었을 때 생깁니다. ④에서 찾은 짧은 주소로 바꿔 줍니다.'],
+        ['404 화면이 나온다', '폴더 안의 파일 이름이 정확히 <b>index.html</b>인지 확인하고 다시 올립니다.'],
+        ['한 시간쯤 뒤 사라졌다', '로그인하지 않고 올린 임시 주소입니다. ①부터 다시 합니다.'],
+      ],
+      again: {
+        head: ['앱을 고쳐도, 링크는 그대로', '학생에게 링크를 다시 보낼 필요가 없습니다. 고칠 때마다 이 순서를 되풀이하세요.'],
+        keep: '새로 올리는 화면(/drop)이 아니라, <mark>이미 만든 내 프로젝트</mark>를 열고 거기에 올립니다. 새로 올리면 다른 주소가 생깁니다.',
+        title: '내 프로젝트에 폴더째 올리기',
+        img: 'img/vercel-6-again.png', w: 1540, h: 1193,
+        alt: '버셀에서 내 프로젝트를 연 화면. 내앱 폴더를 끌고 오면 Deploy a new production version이라는 글이 나오고, 거기에 놓는다.',
+        link: ['버셀 내 프로젝트 열기', 'https://vercel.com/dashboard'],
+        points: ['로그인한 뒤, 목록에서 고칠 <b>내 프로젝트</b>를 누릅니다.',
+          '열린 화면 위로 <b>내앱</b> 폴더를 끌고 갑니다. <b>Deploy a new production version</b>이라는 글이 나오면 놓습니다.',
+          '잠시 뒤 같은 주소에 새 앱이 나옵니다.'],
+        warn: '글 끝에 나오는 이름이 고치려는 내 프로젝트가 맞는지 보고 놓으세요.',
+        more: ['끌어다 놓아도 안 된다면', '깃허브를 연동한 프로젝트는 끌어다 놓기로 올릴 수 없습니다. <a href="#6/github">06의 깃허브 순서</a> ⑤처럼 깃허브에서 파일을 바꿉니다.'],
+        check: '처음에 나눠 준 링크를 휴대전화에서 열고 새로 고칩니다. 고친 내용이 보이면 끝입니다.',
+        note: '옛 화면이 보이면 잠시 기다렸다가 다시 새로 고칩니다. 그래도 그대로면 ④에서 다른 프로젝트에 올리지 않았는지 봅니다.' } },
   ];
 
-  /* 04 배포 ⑤: 휴대전화에서 자주 생기는 문제와 수정 요청 예문 */
+  /* 06 심화: 깃허브 · 수파베이스. 04의 순서와 같은 모양으로 그린다.
+     byHost = 올린 곳(네티파이·버셀)에 따라 달라지는 내용, req = 복사해서 쓸 부탁 글 */
+  const ADV = [
+    { id: 'github', name: 'GitHub', en: '깃허브 · 코드 보관함', tag: '계속 고쳐 나가려면',
+      line: '깃허브에서 파일을 바꾸면, 같은 주소에 저절로 다시 올라갑니다.',
+      facts: [['이런 분께', '여러 번 고치며 기록을 남기고 싶은 분'], ['할 수 있는 일', '이전 버전으로 돌아가기, 동료 교사와 코드 공유'], ['안 해도 되는 분', '05처럼 끌어다 놓기로 충분한 분']],
+      byHost: {
+        vercel: { keep: '연동하지 않아도 <a href="#5">05의 방법</a>으로 같은 주소에 다시 올릴 수 있습니다. 변경 기록이 필요할 때만 하세요. <mark>연동한 뒤에는 끌어다 놓지 말고 깃허브에서 고칩니다.</mark>' },
+        netlify: { keep: '연동하지 않아도 <a href="#5">05의 방법</a>으로 같은 주소에 다시 올릴 수 있습니다. 변경 기록이 필요할 때만 하세요. <mark>연동한 뒤에는 끌어다 놓기로 올릴 수 없습니다.</mark>' },
+      },
+      steps: [
+        { title: '깃허브 가입하기', sub: '처음 한 번만 · 무료',
+          points: ['<b>Continue with Google</b>을 누르면 구글 계정으로 가입할 수 있습니다.', '깃허브가 보낸 <b>확인 메일</b>의 안내까지 마칩니다. <small>이걸 빠뜨리면 다음 단계에서 저장소를 만들 수 없습니다</small>'],
+          link: ['깃허브 가입 화면 열기', 'https://github.com/signup'] },
+        { title: '저장소 만들기', sub: '저장소(repository) = 앱 하나를 담는 온라인 폴더', sketch: 'gh-new',
+          points: ['<b>Repository name</b>에 이름을 씁니다. <small>영문·숫자·하이픈(-)만 됩니다. 예: <span class="nb">my-class-app</span></small>', '<b>Choose visibility</b>가 <b>Private</b>(나만 보기)인지 봅니다.', '<b>Add README</b>를 <b>On</b>으로 켭니다. <small>그래야 다음 단계의 단추가 보입니다</small>', '<b>Create repository</b>를 누릅니다.'],
+          link: ['저장소 만들기 화면 열기', 'https://github.com/new?visibility=private'],
+          more: ['Owner(주인)를 고르라고 하면', '학교 조직이 아니라 <b>내 계정</b>을 고릅니다. 조직의 저장소는 무료 요금제에서 연결되지 않을 수 있습니다.'] },
+        { title: 'index.html 올리기', sub: '지금 학생이 쓰는 최신 파일로', sketch: 'gh-upload',
+          points: ['저장소 화면에서 <b>Add file → Upload files</b>를 누릅니다.', '<b>내앱</b> 폴더를 열어, 그 안의 <b>index.html 파일만</b> 끌어다 놓습니다. <small>폴더째 놓으면 앱이 열리지 않습니다</small>', '<b>Commit directly to the main branch</b>가 골라져 있는지 보고, 초록색 <b>Commit changes</b>(저장하기)를 누릅니다. <small>단추가 Propose changes로 보이면 다른 칸이 골라진 것입니다</small>'],
+          warn: '학생 이름, 비밀번호, AI 키가 들어 있는 파일은 올리지 마세요. 나중에 지워도 기록에 남습니다.' },
+        { sub: '이미 만든 프로젝트에 연결해야 주소가 그대로입니다',
+          byHost: {
+            vercel: { title: '버셀 프로젝트와 연결하기', sketch: 'vc-git',
+              points: ['버셀에 로그인해, 학생에게 링크를 준 <b>그 프로젝트</b>를 누릅니다.', '왼쪽 메뉴에서 <b>Settings → Git</b>을 누릅니다.', '<b>GitHub</b>를 고릅니다. 권한을 묻는 화면이 나오면 <b>Only select repositories</b>에서 방금 만든 저장소를 고르고 <b>Install</b>을 누릅니다.', '목록에서 그 저장소를 골라 연결합니다.'],
+              link: ['버셀 내 프로젝트 열기', 'https://vercel.com/dashboard'],
+              warn: 'vercel.com/new에서 저장소를 가져오면(Import) 프로젝트가 하나 더 생기고 주소도 달라집니다.',
+              more: ['저장소가 목록에 안 보이면', '깃허브의 <b>Settings → Applications → Installed GitHub Apps</b>에서 Vercel 옆 <b>Configure</b>를 누릅니다. <b>Repository access</b>에 저장소를 더하고 <b>Save</b>를 누릅니다.'] },
+            netlify: { title: '네티파이 프로젝트와 연결하기', sketch: 'nl-git',
+              points: ['네티파이에 로그인해, 학생에게 링크를 준 <b>그 프로젝트</b>를 누릅니다.', '<b>Project configuration → Developer settings → Continuous deployment → Repository</b>로 들어갑니다. <small>위쪽에 Manage가 보이는 새 화면이라면, Manage를 누르고 설정 찾기 칸에 repository를 써서 찾습니다</small>', '<b>Link repository → Link to an existing repository → GitHub</b>를 고릅니다.', '권한을 묻는 화면이 나오면 <b>Only select repositories</b>에서 방금 만든 저장소를 고르고 <b>Install</b>을 누릅니다.', '저장소를 고르고, <b>Build command</b>는 비워 둔 채 저장합니다.'],
+              link: ['네티파이 내 프로젝트 열기', 'https://app.netlify.com/'],
+              more: ['저장소가 목록에 안 보이면', '목록이 비어 있으면 <b>Configure Netlify on GitHub</b>를 누릅니다. 다른 저장소만 보이면 github.com/settings/installations에서 Netlify를 눌러 저장소를 더합니다.'] },
+          } },
+        { title: '고치고, 저절로 바뀌는지 보기', sub: '다음부터는 이 단계만 되풀이합니다', sketch: 'gh-edit',
+          points: ['저장소에서 <b>index.html</b>을 누르고, 오른쪽 위 <b>연필 모양</b>(Edit file)을 누릅니다.', '글을 모두 지우고, AI가 고쳐 준 <b>전체 코드</b>를 붙여넣습니다. <small>모두 고르기: Ctrl+A · 맥은 ⌘+A</small>', '<b>Commit changes...</b>를 누르고, 뜨는 창에서 <b>Commit changes</b>를 한 번 더 누릅니다.', '잠시 뒤 학생 링크를 새로 고칩니다. 고친 내용이 보이면 연동이 끝났습니다.'],
+          byHost: {
+            vercel: { trouble: [['몇 분이 지나도 그대로다', '버셀 프로젝트의 <b>Deployments</b>에 새 줄이 생겼는지 봅니다. 없으면 ④의 연결을 다시 확인합니다. 깃허브가 아닌 방법으로 버셀에 가입했다면, 계정 설정의 <b>Authentication → Sign-in Methods</b>에서 GitHub도 연결합니다.'], ['동료가 고친 내용이 반영되지 않는다', '무료 요금제에서 Private 저장소는 버셀 계정 주인이 저장한 것만 올라갑니다. 동료의 파일을 받아 내가 저장합니다.']] },
+            netlify: { trouble: [['몇 분이 지나도 그대로다', '네티파이의 <b>Deploys</b>(새 화면은 Activity)에 <b>Pending approval</b>이 보이면 눌러서 승인합니다. 아무것도 없으면 ④의 연결을 다시 확인합니다.'], ['동료가 고친 내용이 반영되지 않는다', '무료 요금제에서 Private 저장소는 내가 저장한 것만 올라갑니다. 동료의 파일을 받아 내가 저장합니다.']] },
+          },
+          troubleAlso: [['잘못 고쳐서 되돌리고 싶다', 'index.html을 열어 <b>History</b>를 누르고, 돌아갈 날짜의 <b>View code at this point</b>를 누릅니다. <b>Copy raw file</b>로 복사해, 지금 파일에 다시 붙여넣고 저장합니다.']] },
+      ],
+      agent: { byHost: {
+        vercel: { req: '이 프로젝트를 GitHub 저장소에 올리고, 이미 만든 Vercel 프로젝트와 연결해서 GitHub에 올릴 때마다(push) 자동 배포되게 해 줘. 새 프로젝트를 만들지 말고 지금 주소를 그대로 유지해 줘. 올리기 전에는 나에게 먼저 확인받아.' },
+        netlify: { req: '이 프로젝트를 GitHub 저장소에 올리고, 이미 만든 Netlify 프로젝트와 연결해서 GitHub에 올릴 때마다(push) 자동 배포되게 해 줘. 새 프로젝트를 만들지 말고 지금 주소를 그대로 유지해 줘. 올리기 전에는 나에게 먼저 확인받아.' } },
+        text: '위 순서 대신 이 부탁 하나로 맡길 수 있습니다.' } },
+
+    { id: 'supabase', name: 'Supabase', en: '수파베이스 · 온라인 데이터 저장소', tag: '데이터를 저장해야 한다면',
+      line: '학생 응답을 모아, 교사가 다른 기기에서 다시 봅니다.',
+      facts: [['이런 분께', '학생 응답·점수·투표를 모으려는 분'], ['미리 알 것', '일주일쯤 쓰지 않으면 멈출 수 있음(무료). 다시 켜면 돌아옴'], ['안 해도 되는 분', '퀴즈·시뮬레이션처럼 화면만으로 끝나는 앱을 만든 분']],
+      keep: '학생 이름·연락처·성적은 저장하지 말고 <mark>번호나 별명</mark>을 쓰세요. 학생 개인정보는 학교 방침에 따라 필요한 범위만 다룹니다.',
+      steps: [
+        { title: '가입하고 조직 만들기', sub: '처음 한 번만 · 무료(Free)로 시작',
+          points: ['<b>Continue with GitHub</b>를 누르거나 이메일로 가입합니다. <small>이메일로 가입했다면 10분 안에 메일 속 링크를 누릅니다</small>', '<b>Create a new organization</b> 화면이 나오면 <b>Name</b>을 쓰고, Plan은 <b>Free</b>로 둔 채 <b>Create organization</b>을 누릅니다.'],
+          link: ['수파베이스 가입 화면 열기', 'https://supabase.com/dashboard/sign-up'] },
+        { title: '프로젝트 만들기', sub: '몇 분 걸릴 수 있습니다', sketch: 'sb-new',
+          points: ['<b>New project</b>를 누르고 <b>Project name</b>에 이름을 씁니다.', '<b>Database password</b>는 <b>Generate a password</b>를 눌러 만들고, 따로 적어 둡니다.', '<b>Region</b>(서버 위치)은 <b>Need a specific region?</b>을 누르고 <b>Northeast Asia (Seoul)</b>을 고릅니다. <small>나중에 바꿀 수 없습니다. 서울이 안 보이면 Asia-Pacific을 고릅니다</small>', '<b>Enable RLS on new tables automatically</b>를 켜고 <b>Create new project</b>를 누릅니다. <small>RLS = 누가 읽고 쓸 수 있는지 정하는 규칙</small>'],
+          link: ['수파베이스 내 프로젝트 열기', 'https://supabase.com/dashboard'] },
+        { title: 'AI에게 부탁해 표 만들기', sub: 'SQL = 데이터베이스에 내리는 명령 글',
+          req: '이 앱이 학생 응답을 Supabase에 저장하게 고쳐 줘.\n- 학생은 응답을 보내기만 하고, 다른 사람의 응답은 읽을 수 없게 해 줘.\n- 교사 화면은 내가 만든 교사 계정으로 로그인해야만 볼 수 있게 해 줘. 다른 사람이 가입해도 볼 수 없어야 해.\n- SQL Editor에 그대로 붙여넣을 SQL을 하나로 써 줘. 표 만들기, 권한 거두기(revoke)와 필요한 권한만 주기(grant), RLS 켜기, 정책(policy)을 모두 넣어 줘.\n- index.html 한 파일은 그대로 유지하고, 열쇠는 publishable key만 써 줘.\n- 저장이나 연결에 실패하면 화면에 알려 줘.\n- 내가 Supabase 화면에서 할 일(교사 계정 만들기, 설정값 넣는 위치)을 순서대로 알려 줘.',
+          reqNote: '앱을 만들었던 그 대화창에 보냅니다',
+          points: ['AI가 준 <b>SQL</b>을 복사해, 수파베이스 왼쪽 메뉴 <b>SQL Editor</b>에 붙여넣고 <b>Run</b>(실행)을 누릅니다. <small>Potential issue detected 창에 Row Level Security 이야기가 나오면 Run and enable RLS를 누릅니다</small>', '왼쪽 메뉴 <b>Table Editor</b>에 표가 생겼는지 봅니다.'] },
+        { title: '주소와 공개 키를 앱에 넣기', sub: '두 값을 AI에게 알려 줍니다', sketch: 'sb-keys',
+          points: ['프로젝트 화면 위쪽 <b>Connect</b>를 누릅니다.', '<b>Project URL</b>과 <b>Publishable key</b>를 복사합니다. <small>= 뒤의 값만 씁니다. 키는 sb_publishable_로 시작합니다</small>', '아래 글의 ○○ 자리에 넣어 AI에게 보내고, 고친 코드를 받습니다.'],
+          req: 'Project URL은 ○○, publishable key는 ○○야. 이 값으로 연결해 줘. 전체 코드를 생략 없이, 코드 블록 하나로 보여 줘.',
+          warn: '비밀 키(secret · service_role)는 앱에도 AI에게도 넣지 않습니다. 공개 키도 ③의 규칙(RLS·정책)이 있어야 안전합니다.' },
+        { title: '다시 올리고 확인하기', sub: '학생 기기에서 확인해야 끝입니다',
+          points: ['고친 앱을 <a href="#5">05 수정&amp;재배포</a>의 순서로 올립니다.', '학생 기기에서 응답을 하나 보냅니다.', '<b>Table Editor</b>에 줄이 늘었는지 봅니다.', '로그인하지 않은 휴대전화에서 <b>다른 사람의 응답이 보이지 않는지</b>도 봅니다.'],
+          trouble: [['permission denied가 뜬다', '권한이 빠졌습니다. 오류 문장을 그대로 복사해 AI에게 보내고, 고친 SQL을 다시 실행합니다.'], ['한동안 안 썼더니 안 된다', '프로젝트가 멈춘 것입니다. 수파베이스에서 그 프로젝트를 열고 <b>Resume project</b>를 누르면 데이터와 함께 돌아옵니다. 방학 뒤에 먼저 확인하세요.'], ['지운 응답을 되살리고 싶다', '무료 요금제에는 자동 백업이 없습니다. 중요한 응답은 미리 따로 내려받아 둡니다.']] },
+      ],
+      agent: { text: '코딩 에이전트에 Supabase를 연결하면(MCP: AI가 외부 서비스를 직접 다루게 하는 연결 방식) 표 만들기도 맡길 수 있습니다. 두 값은 코드에 바로 쓰지 말고, 버셀이나 네티파이의 <b>Environment Variables</b>(환경 변수: 코드 밖에 따로 적어 두는 설정값)에 넣고 다시 배포합니다.' } },
+  ];
+
+  /* 05 수정&재배포: 휴대전화에서 자주 생기는 문제와 수정 요청 예문 */
   const MOBILE_FIXES = [
     { id: 'break', name: '단어가 줄 중간에서 끊긴다',
       text: '휴대전화 화면에서 한글 단어가 줄 중간에 끊겨. 단어 단위로 줄이 바뀌게 word-break: keep-all을 적용해 줘.' },
@@ -1266,15 +1403,7 @@ window.DATA = (() => {
   ];
   const MOBILE_AFTER = '고친 뒤 휴대전화 크기(가로 360px) 화면에서 처음부터 끝까지 다시 확인해 줘. 다른 기능은 바꾸지 마.';
 
-  /* 04 배포 ⑤: 고친 파일을 다시 올리는 두 가지 길 (주소가 유지되는 길 · 바뀌는 길) */
-  const REDEPLOY = {
-    keep: ['주소를 그대로 두려면',
-      'vercel.com에 로그인해 내 프로젝트 화면을 열고, 고친 index.html이 든 폴더를 그 화면에 끌어다 놓습니다. 같은 프로젝트에 새로 배포되어 학생에게 준 주소가 그대로 유지됩니다.'],
-    avoid: ['vercel.com/drop에 다시 올리면',
-      '새 프로젝트가 만들어져 주소가 바뀝니다. 학생에게 준 링크에는 고치기 전 화면이 그대로 남습니다.'],
-  };
-
-  /* 1.5 첫 경험: 준비된 맛보기 프롬프트. label = 고르는 버튼, prompt = 복사할 프롬프트, edits = 한 문장으로 고쳐 보기 */
+  /* 맛보기(#1.5): 준비된 맛보기 프롬프트. label = 고르는 버튼, prompt = 복사할 프롬프트, edits = 한 문장으로 고쳐 보기 */
   const TASTE_TAIL = [
     '- 교실 큰 화면과 휴대전화에서 모두 잘 보이게 글자와 버튼을 크게 해 주세요.',
     '- 모든 코드를 index.html 파일 하나에 담고, 설치 없이 바로 실행되게 해 주세요.',
@@ -1326,7 +1455,7 @@ window.DATA = (() => {
 
   return {
     BASE_PAGES, TYPES, WORK_BASE_PAGES, WORK_TYPES, ADDONS, STYLES, ACCENTS, DEVICES, TIMES, CHECKS, VAGUE,
-    GROUPS, EXAMPLES, PLACEHOLDERS, FIX_EX, REVIEW, REVIEW_WORK, DEPLOY,
-    WORK_IO, MOBILE_FIXES, MOBILE_AFTER, REDEPLOY, TASTE,
+    GROUPS, EXAMPLES, PLACEHOLDERS, FIX_EX, REVIEW, REVIEW_WORK, HOSTS, ADV,
+    WORK_IO, MOBILE_FIXES, MOBILE_AFTER, TASTE,
   };
 })();

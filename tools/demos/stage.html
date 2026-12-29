@@ -1,0 +1,12 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="ui.css"></head><body><div id="stage"></div>
+<script type="module">
+import { DEMOS } from './index.js';
+/* load(id) → 장면 준비, seek(초) → 그 순간의 화면 */
+let cur;
+window.load = async id => { const el = document.querySelector('#stage'); el.className = id; cur = DEMOS[id]; el.innerHTML = cur.html || ''; await document.fonts.load('700 20px "Pretendard Variable"', '가'); if (cur.init) await cur.init(el); await document.fonts.ready; await Promise.all([...el.querySelectorAll('img')].map(i => i.decode().catch(() => console.error('그림을 못 불러옴', i.src)))); return { T: cur.T, xf: cur.xf ?? .4, poster: cur.poster ?? 1 }; };
+window.seek = async t => { await cur.draw(t, document.querySelector('#stage')); return 1; };
+window.ids = Object.keys(DEMOS); window.ready = true;
+</script></body></html>
